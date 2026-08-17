@@ -1,0 +1,54 @@
+# =============================================================================
+# .dev.vars.example — ตัวอย่าง secret สำหรับ local dev (Cloudflare Workers / wrangler)
+# =============================================================================
+# วิธีใช้:
+#   1) copy ไฟล์นี้เป็น `.dev.vars`  (ไฟล์จริงถูก .gitignore ไว้แล้ว — ห้าม commit)
+#      Windows PowerShell : Copy-Item .dev.vars.example .dev.vars
+#      bash/macOS/Linux   : cp .dev.vars.example .dev.vars
+#   2) ใส่ค่าจริงลงใน `.dev.vars`
+#   3) `wrangler dev` จะโหลดไฟล์นี้อัตโนมัติ
+#
+# สำคัญ: ไฟล์นี้ (.dev.vars.example) commit ได้ เพราะ "ไม่มีค่าจริง"
+#        ส่วน `.dev.vars` (ตัวจริง) ห้าม commit เด็ดขาด
+#
+# บน production (Cloudflare) ค่าเหล่านี้ "ไม่ได้" มาจากไฟล์นี้ ให้ตั้งด้วย:
+#        wrangler secret put <NAME>
+# ดูขั้นตอนเต็มใน DEPLOY.md
+# -----------------------------------------------------------------------------
+
+# ---- [บังคับ] JWT_SECRET ----
+# ใช้เซ็น/ตรวจ JWT (HS256) ของ session ผู้ใช้ — ถ้าอ่อนแอ = ปลอม token เข้าระบบได้
+# local: ใส่อะไรก็ได้ (แต่ prod ต้องสุ่มยาว >= 32 ไบต์)
+# สร้างค่าสุ่ม: openssl rand -base64 48   หรือ   node -e "console.log(crypto.randomBytes(48).toString('base64url'))"
+JWT_SECRET="dev-only-secret-change-me-in-prod"
+
+# ---- [บังคับสำหรับ admin endpoint] ADMIN_TOKEN ----
+# ใช้ป้องกัน POST /admin/clinics/refresh (ส่งผ่าน header X-Admin-Token)
+# ถ้าไม่ตั้ง = endpoint นี้จะตอบ 403 เสมอ (เรียก manual refresh ไม่ได้ แต่ cron ยังทำงาน)
+# prod: ต้องสุ่ม ห้ามใช้ค่า default
+ADMIN_TOKEN="dev-admin-token"
+
+# ---- [optional] AI_VISION_API_KEY ----
+# key ของ Gemini / Cloud Vision สำหรับ OCR รูปสมุดวัคซีน
+# ไม่ใส่ = ใช้ OCR "stub" (คืนผลจำลอง ไม่เรียก API จริง) — dev ทำงานได้ปกติ
+# AI_VISION_API_KEY=""
+
+# ---- [optional] FCM_SERVER_KEY ----
+# key ของ Firebase Cloud Messaging สำหรับ push notification จริง (SOS alert / เตือนวัคซีน)
+# ไม่ใส่ = push แบบ "stub" (log ลง console แทนการส่งจริง) — dev ทำงานได้ปกติ
+# FCM_SERVER_KEY=""
+
+# ---- [optional] GOOGLE_MAPS_API_KEY ----
+# key ของ Google Places API (v1) สำหรับ cron รีเฟรชคลินิก + POST /admin/clinics/refresh
+# ไม่ใส่ = job รีเฟรชคลินิกจะ "ข้าม" (ใช้ข้อมูล seed เดิม ไม่ error)
+# หมายเหตุ: เปิดใช้จริง = มีค่าใช้จ่ายตามโควตา Google (ดู go-live gate ใน DEPLOY.md)
+# GOOGLE_MAPS_API_KEY=""
+
+# =============================================================================
+# หมายเหตุเรื่อง ALLOWED_ORIGINS
+# =============================================================================
+# ALLOWED_ORIGINS (comma-separated เช่น "https://app.example.com,https://admin.example.com")
+# เป็น "var" ไม่ใช่ "secret" — ตั้งใน wrangler.toml ที่ [vars] ไม่ใช่ในไฟล์นี้
+#   local  : กำหนดใน [vars] ของ wrangler.toml (หรือปล่อยว่าง = อนุญาต localhost สำหรับ dev)
+#   prod   : ต้องระบุ origin ของ frontend จริงให้ครบ เพื่อไม่ให้ CORS เปิดกว้าง (*)
+# ดู SECURITY-CHECKLIST.md หัวข้อ CORS

@@ -1,0 +1,1086 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#4A7856" />
+  <title>Pet Health Passport & Emergency Hub</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <!-- ปุ่มสลับ dark mode (ลอยมุมบนขวานอกกรอบมือถือบน desktop) -->
+  <button id="themeToggle" class="theme-toggle" title="สลับโหมดสว่าง/มืด" aria-label="สลับธีม">
+    <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path></svg>
+  </button>
+
+  <!-- กรอบมือถือกลางจอ -->
+  <div class="phone" role="application" aria-label="Pet Health Passport Prototype">
+    <!-- แถบสถานะจำลอง -->
+    <div class="statusbar">
+      <span class="sb-time">9:41</span>
+      <span class="sb-icons">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><path d="M2 20h3v-6H2v6zm5 0h3V9H7v11zm5 0h3V4h-3v16zm5 0h3v-9h-3v9z"/></svg>
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><path d="M12 4C7 4 2.7 6.6 1 10.5 2.7 14.4 7 17 12 17s9.3-2.6 11-6.5C21.3 6.6 17 4 12 4zm0 11a4.5 4.5 0 110-9 4.5 4.5 0 010 9z" opacity=".0"/><path d="M1 6l2 2c5-5 13-5 18 0l2-2C17-1 7-1 1 6zm8 8l3 3 3-3a4.2 4.2 0 00-6 0zm-4-4l2 2a7 7 0 018 0l2-2c-3.3-3.3-8.7-3.3-12 0z"/></svg>
+        <span class="sb-batt"><i></i></span>
+      </span>
+    </div>
+
+    <!-- พื้นที่เนื้อหาสกรีน -->
+    <div class="viewport" id="viewport">
+
+      <!-- ============ LOGIN (Phone OTP) ============ -->
+      <section class="screen" id="screen-login" data-tab="">
+        <div class="screen-scroll">
+          <div class="login-hero">
+            <div class="ob-icon">🐾</div>
+            <h2 class="ob-title center">เข้าสู่ระบบ</h2>
+            <p class="ob-desc center">ยืนยันเบอร์โทรเพื่อเข้าใช้งาน Pet Health Passport</p>
+          </div>
+
+          <!-- ขั้นที่ 1: ขอ OTP -->
+          <div id="loginStepPhone">
+            <label class="field-label">เบอร์โทรศัพท์</label>
+            <input class="field" id="loginPhone" type="tel" inputmode="tel" placeholder="เช่น 0812345678" value="0812345678" />
+            <button class="btn-primary full" id="loginReqBtn" onclick="requestOtp()">ขอรหัส OTP</button>
+          </div>
+
+          <!-- ขั้นที่ 2: กรอก OTP -->
+          <div id="loginStepCode" hidden>
+            <label class="field-label">รหัส OTP (6 หลัก)</label>
+            <input class="field" id="loginCode" type="text" inputmode="numeric" maxlength="6" placeholder="______" />
+            <div class="login-dev-hint" id="loginDevHint" hidden></div>
+            <button class="btn-primary full" id="loginVerifyBtn" onclick="verifyOtp()">ยืนยันและเข้าสู่ระบบ</button>
+            <button class="btn-ghost full" onclick="loginBackToPhone()">เปลี่ยนเบอร์</button>
+          </div>
+
+          <button class="ghost-link center-link" onclick="useDemo()">▸ ข้ามไปดูตัวอย่าง (โหมด DEMO)</button>
+          <div class="scroll-pad"></div>
+        </div>
+      </section>
+
+      <!-- ============ HOME / DASHBOARD ============ -->
+      <section class="screen active" id="screen-home" data-tab="home">
+        <div class="screen-scroll">
+          <header class="home-header">
+            <div>
+              <p class="greet">สวัสดีตอนเช้า 🌿</p>
+              <h1 class="greet-name" id="greetName">คุณกนกวรรณ</h1>
+            </div>
+            <div class="avatar-ring" onclick="accountMenu()" title="บัญชี / ออกจากระบบ">
+              <div class="avatar" style="--g1:#8FBF9F;--g2:#4A7856">🧑‍🦰</div>
+            </div>
+          </header>
+
+          <!-- การ์ดสัตว์เลี้ยง -->
+          <div class="pet-hero" onclick="go('passport')">
+            <div class="pet-hero-bg"></div>
+            <div class="pet-emoji" id="homePetEmoji">🐕</div>
+            <div class="pet-hero-info">
+              <div class="pet-hero-top">
+                <h2 id="homePetName">มะขาม</h2>
+                <span class="donor-chip" id="homeDonorChip"><svg viewBox="0 0 24 24" width="12" height="12" fill="currentColor"><path d="M12 21s-7-4.5-7-10a4 4 0 017-2.6A4 4 0 0119 11c0 5.5-7 10-7 10z"/></svg> ผู้บริจาค</span>
+              </div>
+              <p class="pet-hero-sub" id="homePetSub">โกลเด้น รีทรีฟเวอร์ · 3 ปี</p>
+              <div class="pet-hero-stats">
+                <div><span>กรุ๊ปเลือด</span><strong id="homePetBlood">DEA 1.1−</strong></div>
+                <div><span>น้ำหนัก</span><strong id="homePetWeight">28 กก.</strong></div>
+                <div><span>สถานะ</span><strong class="ok">แข็งแรง</strong></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- ปุ่ม SOS เด่น -->
+          <button class="sos-btn" onclick="go('sos')">
+            <span class="sos-pulse"></span>
+            <span class="sos-ic">
+              <svg viewBox="0 0 24 24" width="26" height="26" fill="currentColor"><path d="M12 21s-7-4.5-7-10a4 4 0 017-2.6A4 4 0 0119 11c0 5.5-7 10-7 10z"/></svg>
+            </span>
+            <span class="sos-txt">
+              <strong>SOS ขอเลือดด่วน</strong>
+              <small>ตามหาผู้บริจาคใกล้คุณภายในไม่กี่นาที</small>
+            </span>
+            <svg class="sos-arrow" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l6-6-6-6"/></svg>
+          </button>
+
+          <!-- แจ้งเตือนวัคซีน -->
+          <h3 class="section-title">การแจ้งเตือน</h3>
+          <div class="alert-card warn" onclick="go('healthbook')">
+            <div class="alert-ic warn"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.3 3.9l-8 13.9A2 2 0 004 21h16a2 2 0 001.7-3.2l-8-13.9a2 2 0 00-3.4 0z"/><path d="M12 9v4M12 17h.01"/></svg></div>
+            <div class="alert-body">
+              <strong>วัคซีนพิษสุนัขบ้าใกล้ครบกำหนด</strong>
+              <small>ครบกำหนดใน 8 วัน · 30 ก.ค. 2569</small>
+            </div>
+            <svg class="chev" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l6-6-6-6"/></svg>
+          </div>
+          <div class="alert-card ok">
+            <div class="alert-ic ok"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg></div>
+            <div class="alert-body">
+              <strong>วัคซีนรวม 5 โรค ครบถ้วน</strong>
+              <small>ฉีดล่าสุด 12 ก.พ. 2569</small>
+            </div>
+          </div>
+
+          <!-- quick actions -->
+          <h3 class="section-title">เข้าถึงด่วน</h3>
+          <div class="quick-grid">
+            <button class="quick" onclick="go('map')">
+              <span class="quick-ic" style="--c:#4A7856"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 12-9 12s-9-5-9-12a9 9 0 1118 0z"/><circle cx="12" cy="10" r="3"/></svg></span>
+              <span>คลินิกฉุกเฉิน</span>
+            </button>
+            <button class="quick" onclick="go('healthbook')">
+              <span class="quick-ic" style="--c:#A67C52"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 016.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 014 19.5v-15A2.5 2.5 0 016.5 2z"/></svg></span>
+              <span>สมุดสุขภาพ</span>
+            </button>
+            <button class="quick" onclick="go('donor')">
+              <span class="quick-ic" style="--c:#C0563B"><svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor"><path d="M12 21s-7-4.5-7-10a4 4 0 017-2.6A4 4 0 0119 11c0 5.5-7 10-7 10z"/></svg></span>
+              <span>เป็นผู้บริจาค</span>
+            </button>
+            <button class="quick" onclick="go('diary')">
+              <span class="quick-ic" style="--c:#A67C52"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 016.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 014 19.5v-15A2.5 2.5 0 016.5 2z"/><path d="M9 7h7M9 11h5"/></svg></span>
+              <span>ไดอารี่</span>
+            </button>
+            <button class="quick" onclick="go('market')">
+              <span class="quick-ic" style="--c:#4A7856"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2L3 6v14a2 2 0 002 2h14a2 2 0 002-2V6l-3-4z"/><path d="M3 6h18"/><path d="M16 10a4 4 0 01-8 0"/></svg></span>
+              <span>ตลาดสัตว์เลี้ยง</span>
+            </button>
+            <button class="quick" onclick="startOnboarding()">
+              <span class="quick-ic" style="--c:#4A7856"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg></span>
+              <span>เพิ่มสัตว์เลี้ยง</span>
+            </button>
+          </div>
+
+          <!-- จำลองรับ SOS (ฝั่งผู้บริจาค) -->
+          <button class="ghost-link" onclick="go('alert')">▸ จำลอง: ได้รับการแจ้งเตือน SOS (ฝั่งผู้บริจาค)</button>
+          <div class="scroll-pad"></div>
+        </div>
+      </section>
+
+      <!-- ============ ADD PET ONBOARDING ============ -->
+      <section class="screen" id="screen-onboarding" data-tab="">
+        <div class="screen-scroll">
+          <div class="ob-topbar">
+            <button class="icon-btn" onclick="obBack()"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></button>
+            <div class="ob-progress"><div class="ob-progress-fill" id="obFill"></div></div>
+            <span class="ob-step" id="obStepNum">1/4</span>
+          </div>
+
+          <!-- Step 1: Basics -->
+          <div class="ob-step-view active" data-step="1">
+            <div class="ob-icon">🐾</div>
+            <h2 class="ob-title">มาเริ่มกันเลย</h2>
+            <p class="ob-desc">เพิ่มข้อมูลพื้นฐานของเพื่อนตัวน้อยของคุณ</p>
+            <label class="field-label">ชนิดสัตว์</label>
+            <div class="chip-row">
+              <button class="type-chip active" data-type="dog" onclick="selectType(this,'dog')">🐕 สุนัข</button>
+              <button class="type-chip" data-type="cat" onclick="selectType(this,'cat')">🐈 แมว</button>
+            </div>
+            <label class="field-label">ชื่อสัตว์เลี้ยง</label>
+            <input class="field" id="obName" type="text" placeholder="เช่น มะขาม" />
+            <label class="field-label">สายพันธุ์</label>
+            <div class="select-wrap">
+              <select class="field" id="obBreed">
+                <option>โกลเด้น รีทรีฟเวอร์</option>
+                <option>ลาบราดอร์</option>
+                <option>ปอมเมอเรเนียน</option>
+                <option>ชิวาวา</option>
+                <option>พันธุ์ผสม</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- Step 2: Details -->
+          <div class="ob-step-view" data-step="2">
+            <div class="ob-icon">📏</div>
+            <h2 class="ob-title">รายละเอียด</h2>
+            <p class="ob-desc">ข้อมูลนี้ช่วยคำนวณปริมาณยาและการดูแล</p>
+            <div class="two-col">
+              <div>
+                <label class="field-label">น้ำหนัก (กก.)</label>
+                <input class="field" id="obWeight" type="number" placeholder="28" />
+              </div>
+              <div>
+                <label class="field-label">อายุ (ปี)</label>
+                <input class="field" id="obAge" type="number" placeholder="3" />
+              </div>
+            </div>
+            <label class="field-label">วันเกิด</label>
+            <input class="field" id="obBirth" type="date" />
+            <label class="field-label">เพศ</label>
+            <div class="chip-row">
+              <button class="type-chip active" onclick="pickSex(this,'male')">♂ เพศผู้</button>
+              <button class="type-chip" onclick="pickSex(this,'female')">♀ เพศเมีย</button>
+            </div>
+          </div>
+
+          <!-- Step 3: Medical -->
+          <div class="ob-step-view" data-step="3">
+            <div class="ob-icon">🩺</div>
+            <h2 class="ob-title">ข้อมูลทางการแพทย์</h2>
+            <p class="ob-desc">สำคัญมากในกรณีฉุกเฉิน — ช่วยชีวิตได้</p>
+            <label class="field-label">กรุ๊ปเลือด</label>
+            <div class="select-wrap">
+              <select class="field" id="obBlood">
+                <optgroup label="สุนัข">
+                  <option>DEA 1.1+</option>
+                  <option>DEA 1.1−</option>
+                  <option>DEA 1.2</option>
+                  <option>DEA 3</option>
+                  <option>DEA 4</option>
+                  <option>DEA 5</option>
+                  <option>DEA 7</option>
+                </optgroup>
+              </select>
+            </div>
+            <label class="field-label">ประวัติการแพ้ยา / อาหาร</label>
+            <textarea class="field" id="obAllergies" rows="3" placeholder="เช่น แพ้ยาเพนิซิลลิน (ถ้าไม่มีเว้นว่างได้)"></textarea>
+            <label class="checkbox-row">
+              <input type="checkbox" id="obDonorConsent" checked />
+              <span>ยินยอมให้เป็นผู้บริจาคเลือดในกรณีฉุกเฉิน</span>
+            </label>
+          </div>
+
+          <!-- Step 4: Success -->
+          <div class="ob-step-view" data-step="4">
+            <div class="success-anim">
+              <div class="success-ring"></div>
+              <svg viewBox="0 0 24 24" width="56" height="56" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg>
+            </div>
+            <h2 class="ob-title center">เพิ่มสำเร็จ!</h2>
+            <p class="ob-desc center" id="obSuccessDesc">Passport ดิจิทัลของ “มะขาม” พร้อมใช้งานแล้ว<br>เราจะแจ้งเตือนวัคซีนให้อัตโนมัติ</p>
+            <div class="mini-passport">
+              <div class="mini-emoji" id="obSuccessEmoji">🐕</div>
+              <div>
+                <strong id="obSuccessName">มะขาม</strong>
+                <small id="obSuccessSub">DEA 1.1− · โกลเด้น รีทรีฟเวอร์</small>
+              </div>
+              <span class="verified-mini">✓</span>
+            </div>
+          </div>
+        </div>
+        <div class="ob-footer">
+          <button class="btn-primary" id="obNext" onclick="obNext()">ถัดไป</button>
+        </div>
+      </section>
+
+      <!-- ============ PET PASSPORT ============ -->
+      <section class="screen" id="screen-passport" data-tab="passport">
+        <div class="screen-scroll">
+          <div class="page-head">
+            <h1 class="page-title">Pet Passport</h1>
+            <button class="icon-btn"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4"/></svg></button>
+          </div>
+
+          <!-- การ์ด ID ดิจิทัล -->
+          <div class="passport-card">
+            <div class="pp-shine"></div>
+            <div class="pp-header">
+              <span class="pp-label">DIGITAL PET ID</span>
+              <span class="pp-flag">🇹🇭 TH</span>
+            </div>
+            <div class="pp-main">
+              <div class="pp-photo" id="ppPhoto">🐕</div>
+              <div class="pp-id">
+                <h2 id="ppName">มะขาม</h2>
+                <p id="ppBreed">Golden Retriever</p>
+                <div class="pp-badges">
+                  <span class="badge verified"><svg viewBox="0 0 24 24" width="12" height="12" fill="currentColor"><path d="M12 2l2.4 4.9 5.4.8-3.9 3.8.9 5.4-4.8-2.5-4.8 2.5.9-5.4L4.2 7.7l5.4-.8z"/></svg> Verified Records</span>
+                  <span class="badge donor"><svg viewBox="0 0 24 24" width="12" height="12" fill="currentColor"><path d="M12 21s-7-4.5-7-10a4 4 0 017-2.6A4 4 0 0119 11c0 5.5-7 10-7 10z"/></svg> Certified Donor</span>
+                </div>
+              </div>
+            </div>
+            <div class="pp-grid">
+              <div><span>ชนิด</span><strong id="ppSpecies">สุนัข</strong></div>
+              <div><span>อายุ</span><strong id="ppAge">3 ปี</strong></div>
+              <div><span>กรุ๊ปเลือด</span><strong class="blood" id="ppBlood">DEA 1.1−</strong></div>
+              <div><span>น้ำหนัก</span><strong id="ppWeight">28 กก.</strong></div>
+            </div>
+            <div class="pp-footer">
+              <div class="pp-qr">
+                <svg viewBox="0 0 40 40" width="46" height="46"><rect width="40" height="40" fill="#fff" rx="4"/><g fill="#1f3a2a"><rect x="4" y="4" width="10" height="10"/><rect x="6" y="6" width="6" height="6" fill="#fff"/><rect x="26" y="4" width="10" height="10"/><rect x="28" y="6" width="6" height="6" fill="#fff"/><rect x="4" y="26" width="10" height="10"/><rect x="6" y="28" width="6" height="6" fill="#fff"/><rect x="18" y="4" width="3" height="3"/><rect x="18" y="10" width="3" height="3"/><rect x="18" y="18" width="3" height="3"/><rect x="24" y="18" width="3" height="3"/><rect x="30" y="18" width="3" height="3"/><rect x="18" y="24" width="3" height="3"/><rect x="24" y="24" width="3" height="3"/><rect x="30" y="30" width="3" height="3"/><rect x="24" y="30" width="3" height="3"/></g></svg>
+              </div>
+              <div class="pp-owner">
+                <span>เจ้าของ · ที่อยู่</span>
+                <strong>กนกวรรณ ล.</strong>
+                <small>เขตจตุจักร กรุงเทพฯ</small>
+              </div>
+            </div>
+          </div>
+
+          <div class="pp-actions">
+            <button class="btn-outline" onclick="go('healthbook')"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6.5 2H20v20H6.5A2.5 2.5 0 014 19.5v-15A2.5 2.5 0 016.5 2z"/></svg> สมุดสุขภาพ</button>
+            <button class="btn-outline"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12v8a2 2 0 002 2h12a2 2 0 002-2v-8"/><path d="M16 6l-4-4-4 4M12 2v13"/></svg> แชร์ ID</button>
+          </div>
+
+          <h3 class="section-title">ข้อมูลทางการแพทย์</h3>
+          <div class="info-list">
+            <div class="info-row"><span>ประวัติแพ้ยา</span><strong>ไม่มี</strong></div>
+            <div class="info-row"><span>ทำหมันแล้ว</span><strong>ใช่</strong></div>
+            <div class="info-row"><span>ฝังไมโครชิป</span><strong>764012...8823</strong></div>
+            <div class="info-row"><span>สัตวแพทย์ประจำ</span><strong>รพ.สัตว์ เพ็ทแคร์</strong></div>
+          </div>
+          <div class="scroll-pad"></div>
+        </div>
+      </section>
+
+      <!-- ============ SMART HEALTH BOOK / OCR ============ -->
+      <section class="screen" id="screen-healthbook" data-tab="healthbook">
+        <div class="screen-scroll">
+          <div class="page-head">
+            <h1 class="page-title">สมุดสุขภาพ</h1>
+          </div>
+
+          <!-- OCR capture card -->
+          <div class="ocr-card" id="ocrCapture">
+            <div class="ocr-frame">
+              <span class="ocr-corner tl"></span><span class="ocr-corner tr"></span>
+              <span class="ocr-corner bl"></span><span class="ocr-corner br"></span>
+              <div class="ocr-doc">📖</div>
+              <div class="ocr-scanline" id="ocrScanline"></div>
+            </div>
+            <p class="ocr-hint" id="ocrHint">ถ่ายรูปสมุดวัคซีนเพื่อให้ AI สกัดข้อมูลอัตโนมัติ</p>
+            <input type="file" id="ocrFile" accept="image/*" hidden onchange="onOcrFile(this)" />
+            <button class="btn-primary" id="ocrBtn" onclick="runOCR()">
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 01-2 2H3a2 2 0 01-2-2V8a2 2 0 012-2h4l2-3h6l2 3h4a2 2 0 012 2z"/><circle cx="12" cy="13" r="4"/></svg>
+              สแกนสมุดวัคซีน
+            </button>
+          </div>
+
+          <!-- OCR review result (ซ่อนไว้ก่อน) -->
+          <div class="ocr-review" id="ocrReview" hidden>
+            <div class="ai-tag"><span class="ai-dot"></span> AI สกัดข้อมูลแล้ว · โปรดตรวจสอบก่อนยืนยัน</div>
+            <div class="review-field">
+              <label>ชื่อวัคซีน</label>
+              <input class="field editable" id="ocrVaccineName" value="วัคซีนพิษสุนัขบ้า (Rabies)" />
+              <span class="conf high">มั่นใจ 98%</span>
+            </div>
+            <div class="review-field">
+              <label>วันที่ฉีด</label>
+              <input class="field editable" id="ocrDoseDate" value="30 ก.ค. 2568" />
+              <span class="conf high">มั่นใจ 95%</span>
+            </div>
+            <div class="review-field">
+              <label>ครบกำหนดถัดไป</label>
+              <input class="field editable warn-border" id="ocrNextDue" value="30 ก.ค. 2569" />
+              <span class="conf mid">มั่นใจ 82% · ตรวจสอบ</span>
+            </div>
+            <div class="review-field">
+              <label>สถานพยาบาล</label>
+              <input class="field editable" id="ocrVetName" value="รพ.สัตว์ เพ็ทแคร์" />
+              <span class="conf high">มั่นใจ 91%</span>
+            </div>
+            <div class="review-actions">
+              <button class="btn-ghost" onclick="cancelOCR()">ถ่ายใหม่</button>
+              <button class="btn-primary" onclick="confirmOCR()">ยืนยันและบันทึก</button>
+            </div>
+          </div>
+
+          <!-- Vaccine timeline -->
+          <h3 class="section-title">ประวัติวัคซีน</h3>
+          <div class="timeline" id="vaxTimeline">
+            <div class="tl-item">
+              <div class="tl-marker ok"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg></div>
+              <div class="tl-body">
+                <div class="tl-top"><strong>วัคซีนรวม 5 โรค (DHPPi+L)</strong><span class="status-pill ok">ครบถ้วน</span></div>
+                <small>ฉีด 12 ก.พ. 2569 · ครบกำหนด 12 ก.พ. 2570</small>
+              </div>
+            </div>
+            <div class="tl-item">
+              <div class="tl-marker warn"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 8v4M12 16h.01"/></svg></div>
+              <div class="tl-body">
+                <div class="tl-top"><strong>พิษสุนัขบ้า (Rabies)</strong><span class="status-pill warn">ใกล้ครบ 8 วัน</span></div>
+                <small>ฉีด 30 ก.ค. 2568 · ครบกำหนด 30 ก.ค. 2569</small>
+              </div>
+            </div>
+            <div class="tl-item">
+              <div class="tl-marker ok"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg></div>
+              <div class="tl-body">
+                <div class="tl-top"><strong>Bordetella (หลอดลมอักเสบ)</strong><span class="status-pill ok">ครบถ้วน</span></div>
+                <small>ฉีด 05 ม.ค. 2569 · ครบกำหนด 05 ม.ค. 2570</small>
+              </div>
+            </div>
+            <div class="tl-item">
+              <div class="tl-marker over"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6L6 18M6 6l12 12"/></svg></div>
+              <div class="tl-body">
+                <div class="tl-top"><strong>พยาธิหนอนหัวใจ</strong><span class="status-pill over">เลยกำหนด</span></div>
+                <small>ครั้งล่าสุด 20 พ.ย. 2568 · ควรฉีดกระตุ้น</small>
+              </div>
+            </div>
+          </div>
+          <div class="scroll-pad"></div>
+        </div>
+      </section>
+
+      <!-- ============ SOS BLOOD REQUEST FLOW ============ -->
+      <section class="screen" id="screen-sos" data-tab="">
+        <div class="screen-scroll">
+          <!-- Step A: config -->
+          <div class="sos-step active" data-sos="config">
+            <div class="page-head danger">
+              <button class="icon-btn" onclick="go('home')"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></button>
+              <h1 class="page-title">ขอเลือดฉุกเฉิน</h1>
+            </div>
+            <div class="danger-banner">
+              <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path d="M12 21s-7-4.5-7-10a4 4 0 017-2.6A4 4 0 0119 11c0 5.5-7 10-7 10z"/></svg>
+              ระบบจะแจ้งเตือนผู้บริจาคที่ตรงกรุ๊ปเลือดในรัศมีของคุณทันที
+            </div>
+
+            <label class="field-label">ชนิดสัตว์ที่ต้องการเลือด</label>
+            <div class="chip-row">
+              <button class="type-chip active" onclick="sosType(this,'dog')">🐕 สุนัข</button>
+              <button class="type-chip" onclick="sosType(this,'cat')">🐈 แมว</button>
+            </div>
+
+            <label class="field-label">กรุ๊ปเลือดที่ต้องการ</label>
+            <div class="select-wrap">
+              <select class="field" id="sosBlood"></select>
+            </div>
+
+            <label class="field-label">ความเร่งด่วน</label>
+            <div class="chip-row">
+              <button class="type-chip urgent active" onclick="pickOne(this)">🔴 วิกฤต</button>
+              <button class="type-chip" onclick="pickOne(this)">🟠 เร่งด่วน</button>
+              <button class="type-chip" onclick="pickOne(this)">🟡 ปกติ</button>
+            </div>
+
+            <label class="field-label">โรงพยาบาล / พิกัด</label>
+            <div class="loc-card">
+              <span class="loc-ic"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 12-9 12s-9-5-9-12a9 9 0 1118 0z"/><circle cx="12" cy="10" r="3"/></svg></span>
+              <div>
+                <strong id="sosClinicName">รพ.สัตว์ เพ็ทแคร์ สาขาลาดพร้าว</strong>
+                <small id="sosLocHint">ถ.ลาดพร้าว เขตจตุจักร · กำลังใช้ตำแหน่งนี้</small>
+              </div>
+              <button class="mini-link" onclick="useMyLocation()">ใช้ตำแหน่งฉัน</button>
+            </div>
+
+            <label class="field-label">ปริมาณที่ต้องการ (มล.)</label>
+            <input class="field" type="number" value="450" />
+          </div>
+          <!-- footer ของ config (อยู่นอก scroll) จัดใน sos-flow-footer -->
+
+          <!-- Step B: searching -->
+          <div class="sos-step" data-sos="searching">
+            <div class="searching-wrap">
+              <div class="radar">
+                <div class="radar-ring r1"></div>
+                <div class="radar-ring r2"></div>
+                <div class="radar-ring r3"></div>
+                <div class="radar-sweep"></div>
+                <div class="radar-center">🩸</div>
+                <span class="radar-blip b1"></span>
+                <span class="radar-blip b2"></span>
+                <span class="radar-blip b3"></span>
+              </div>
+              <h2 class="searching-title">กำลังค้นหาผู้บริจาค...</h2>
+              <p class="searching-sub">แจ้งเตือนผู้บริจาค <strong id="notifyCount">0</strong> รายในรัศมี 15 กม.</p>
+              <div class="searching-blood" id="searchBloodLabel">สุนัข · DEA 1.1−</div>
+            </div>
+          </div>
+
+          <!-- Step C: results -->
+          <div class="sos-step" data-sos="results">
+            <div class="page-head">
+              <button class="icon-btn" onclick="sosGoto('config')"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></button>
+              <h1 class="page-title">พบผู้บริจาค</h1>
+            </div>
+            <div class="result-summary">
+              <span class="result-count" id="resultCount">พบ 4 ราย</span> ตรงกรุ๊ปเลือด <strong id="resultBlood">DEA 1.1−</strong> ในรัศมี 15 กม.
+            </div>
+
+            <div id="sosResultsList">
+            <div class="donor-result online">
+              <div class="dr-avatar">🐕<span class="dr-status"></span></div>
+              <div class="dr-info">
+                <div class="dr-top"><strong>บ๊อบบี้</strong><span class="dr-badge">✓ ยืนยันแล้ว</span></div>
+                <small>DEA 1.1− · 32 กก. · บริจาคล่าสุด 4 เดือนก่อน</small>
+                <div class="dr-dist"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 12-9 12s-9-5-9-12a9 9 0 1118 0z"/><circle cx="12" cy="10" r="3"/></svg> 1.2 กม. · ~5 นาที</div>
+              </div>
+              <button class="btn-call" onclick="toast('กำลังส่งคำขอถึงบ๊อบบี้...')"><svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path d="M20 15.5a1 1 0 00-1-1c-1.2 0-2.4-.2-3.5-.6a1 1 0 00-1 .2l-1.5 1.5a15 15 0 01-6.6-6.6l1.5-1.5a1 1 0 00.2-1C7.7 5.9 7.5 4.7 7.5 3.5a1 1 0 00-1-1H4a1 1 0 00-1 1A17 17 0 0020 21a1 1 0 001-1z"/></svg></button>
+            </div>
+
+            <div class="donor-result online">
+              <div class="dr-avatar">🐕<span class="dr-status"></span></div>
+              <div class="dr-info">
+                <div class="dr-top"><strong>แม็กซ์</strong><span class="dr-badge">✓ ยืนยันแล้ว</span></div>
+                <small>DEA 1.1− · 29 กก. · บริจาคล่าสุด 8 เดือนก่อน</small>
+                <div class="dr-dist"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 12-9 12s-9-5-9-12a9 9 0 1118 0z"/><circle cx="12" cy="10" r="3"/></svg> 3.8 กม. · ~11 นาที</div>
+              </div>
+              <button class="btn-call" onclick="toast('กำลังส่งคำขอถึงแม็กซ์...')"><svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path d="M20 15.5a1 1 0 00-1-1c-1.2 0-2.4-.2-3.5-.6a1 1 0 00-1 .2l-1.5 1.5a15 15 0 01-6.6-6.6l1.5-1.5a1 1 0 00.2-1C7.7 5.9 7.5 4.7 7.5 3.5a1 1 0 00-1-1H4a1 1 0 00-1 1A17 17 0 0020 21a1 1 0 001-1z"/></svg></button>
+            </div>
+
+            <div class="donor-result">
+              <div class="dr-avatar off">🐕<span class="dr-status off"></span></div>
+              <div class="dr-info">
+                <div class="dr-top"><strong>ดุ๊กดิ๊ก</strong></div>
+                <small>DEA 1.1− · 35 กก. · ออฟไลน์ 2 ชม.ก่อน</small>
+                <div class="dr-dist"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 12-9 12s-9-5-9-12a9 9 0 1118 0z"/><circle cx="12" cy="10" r="3"/></svg> 9.4 กม. · ~22 นาที</div>
+              </div>
+              <button class="btn-call ghost" onclick="toast('ส่งการแจ้งเตือนแล้ว')"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 006 8c0 7-3 9-3 9h18s-3-2-3-9M13.7 21a2 2 0 01-3.4 0"/></svg></button>
+            </div>
+
+            <div class="donor-result">
+              <div class="dr-avatar off">🐕<span class="dr-status off"></span></div>
+              <div class="dr-info">
+                <div class="dr-top"><strong>ช็อกโก</strong></div>
+                <small>DEA 1.1− · 30 กก. · ออฟไลน์</small>
+                <div class="dr-dist"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 12-9 12s-9-5-9-12a9 9 0 1118 0z"/><circle cx="12" cy="10" r="3"/></svg> 13.1 กม. · ~30 นาที</div>
+              </div>
+              <button class="btn-call ghost" onclick="toast('ส่งการแจ้งเตือนแล้ว')"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 006 8c0 7-3 9-3 9h18s-3-2-3-9M13.7 21a2 2 0 01-3.4 0"/></svg></button>
+            </div>
+            </div><!-- /#sosResultsList -->
+            <div class="scroll-pad"></div>
+          </div>
+        </div>
+        <!-- footer เฉพาะ step config -->
+        <div class="sos-flow-footer" id="sosConfigFooter">
+          <button class="btn-danger" onclick="sosSearch()">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path d="M12 21s-7-4.5-7-10a4 4 0 017-2.6A4 4 0 0119 11c0 5.5-7 10-7 10z"/></svg>
+            ส่งคำขอฉุกเฉิน
+          </button>
+        </div>
+      </section>
+
+      <!-- ============ SOS ALERT (donor received) ============ -->
+      <section class="screen" id="screen-alert" data-tab="">
+        <div class="alert-fullscreen">
+          <div class="alert-pulse-bg"></div>
+          <button class="icon-btn light alert-close" onclick="go('home')"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6L6 18M6 6l12 12"/></svg></button>
+          <div class="alert-content">
+            <div class="alert-big-ic">
+              <svg viewBox="0 0 24 24" width="46" height="46" fill="currentColor"><path d="M12 21s-7-4.5-7-10a4 4 0 017-2.6A4 4 0 0119 11c0 5.5-7 10-7 10z"/></svg>
+            </div>
+            <span class="alert-eyebrow">แจ้งเตือนฉุกเฉิน</span>
+            <h1 class="alert-h1">มีสัตว์ต้องการเลือดด่วน!</h1>
+            <p class="alert-p">สุนัขตัวหนึ่งใกล้คุณต้องการเลือดกรุ๊ป<br><strong class="alert-blood">DEA 1.1−</strong> เพื่อการผ่าตัดฉุกเฉิน</p>
+            <div class="alert-meta">
+              <div><span>ระยะทาง</span><strong>2.3 กม.</strong></div>
+              <div class="divider"></div>
+              <div><span>สถานที่</span><strong>รพ.เพ็ทแคร์</strong></div>
+              <div class="divider"></div>
+              <div><span>ความเร่งด่วน</span><strong class="crit">วิกฤต</strong></div>
+            </div>
+          </div>
+          <div class="alert-actions">
+            <button class="btn-decline" onclick="go('home')">ไม่สะดวก</button>
+            <button class="btn-accept" onclick="acceptDonation()">
+              <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg>
+              รับเลย ช่วยได้!
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============ EMERGENCY CLINIC MAP ============ -->
+      <section class="screen" id="screen-map" data-tab="map">
+        <div class="map-wrap">
+          <!-- mock map วาดด้วย CSS/SVG -->
+          <div class="map-canvas">
+            <svg class="map-roads" viewBox="0 0 390 500" preserveAspectRatio="xMidYMid slice">
+              <rect width="390" height="500" fill="var(--map-bg)"/>
+              <g stroke="var(--map-block)" stroke-width="26" opacity="0.5">
+                <path d="M-10 120 H400"/><path d="M-10 260 H400"/><path d="M-10 400 H400"/>
+                <path d="M90 -10 V510"/><path d="M230 -10 V510"/><path d="M330 -10 V510"/>
+              </g>
+              <g stroke="var(--map-road)" stroke-width="8" stroke-linecap="round" opacity="0.9">
+                <path d="M-10 120 H400"/><path d="M-10 260 H400"/><path d="M-10 400 H400"/>
+                <path d="M90 -10 V510"/><path d="M230 -10 V510"/><path d="M330 -10 V510"/>
+              </g>
+              <g fill="var(--map-green)" opacity="0.55">
+                <rect x="110" y="140" width="100" height="100" rx="10"/>
+                <rect x="250" y="280" width="60" height="100" rx="10"/>
+              </g>
+            </svg>
+
+            <!-- ตำแหน่งเรา -->
+            <div class="map-me" style="left:50%;top:52%"><span class="me-pulse"></span><span class="me-dot"></span></div>
+
+            <!-- หมุดคลินิก -->
+            <button class="map-pin open" style="left:30%;top:30%" onclick="selectClinic(0)"><span class="pin-body">🏥</span><span class="pin-tip"></span></button>
+            <button class="map-pin open" style="left:72%;top:44%" onclick="selectClinic(1)"><span class="pin-body">🏥</span><span class="pin-tip"></span></button>
+            <button class="map-pin" style="left:60%;top:72%" onclick="selectClinic(2)"><span class="pin-body">🏥</span><span class="pin-tip"></span></button>
+            <button class="map-pin open" style="left:22%;top:66%" onclick="selectClinic(3)"><span class="pin-body">🏥</span><span class="pin-tip"></span></button>
+          </div>
+
+          <!-- top overlay: search + filter -->
+          <div class="map-top">
+            <div class="page-head map-head">
+              <button class="icon-btn solid" onclick="go('home')"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></button>
+              <div class="map-search"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4-4"/></svg> ค้นหาคลินิก / รพ.สัตว์</div>
+            </div>
+            <div class="map-filters">
+              <button class="filter-chip active" id="filter24" onclick="toggle24(this)"><span class="dot24"></span> เปิด 24 ชม.</button>
+              <button class="filter-chip" onclick="pickOne(this)">ฉุกเฉิน</button>
+              <button class="filter-chip" onclick="pickOne(this)">มีธนาคารเลือด</button>
+            </div>
+          </div>
+
+          <!-- bottom sheet: clinic detail -->
+          <div class="map-sheet" id="mapSheet">
+            <div class="sheet-handle"></div>
+            <div class="clinic-detail" id="clinicDetail">
+              <div class="clinic-head">
+                <div class="clinic-ic">🏥</div>
+                <div class="clinic-name">
+                  <div class="clinic-top"><strong id="cName">รพ.สัตว์ เพ็ทแคร์ 24 ชม.</strong><span class="open-badge" id="cOpen">เปิด 24 ชม.</span></div>
+                  <small id="cAddr">ถ.ลาดพร้าว เขตจตุจักร · <span class="star">★ 4.8</span></small>
+                </div>
+              </div>
+              <div class="clinic-tags" id="cTags">
+                <span class="c-tag">🩸 ธนาคารเลือด</span>
+                <span class="c-tag">🚑 รถฉุกเฉิน</span>
+                <span class="c-tag">📍 <span id="cDist">1.2 กม.</span></span>
+              </div>
+              <div class="clinic-actions">
+                <button class="btn-outline" onclick="toast('เริ่มนำทาง...')"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l19-9-9 19-2-8-8-2z"/></svg> นำทาง</button>
+                <button class="btn-primary" onclick="toast('กำลังโทร...')"><svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path d="M20 15.5a1 1 0 00-1-1c-1.2 0-2.4-.2-3.5-.6a1 1 0 00-1 .2l-1.5 1.5a15 15 0 01-6.6-6.6l1.5-1.5a1 1 0 00.2-1C7.7 5.9 7.5 4.7 7.5 3.5a1 1 0 00-1-1H4a1 1 0 00-1 1A17 17 0 0020 21a1 1 0 001-1z"/></svg> โทรเลย</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============ SOS DONOR SETUP ============ -->
+      <section class="screen" id="screen-donor" data-tab="donor">
+        <div class="screen-scroll">
+          <div class="page-head">
+            <h1 class="page-title">เป็นผู้บริจาคเลือด</h1>
+          </div>
+          <div class="donor-hero">
+            <div class="donor-hero-ic"><svg viewBox="0 0 24 24" width="30" height="30" fill="currentColor"><path d="M12 21s-7-4.5-7-10a4 4 0 017-2.6A4 4 0 0119 11c0 5.5-7 10-7 10z"/></svg></div>
+            <h2>ให้มะขามเป็นฮีโร่ 🦸</h2>
+            <p>เลือดหนึ่งถุงช่วยชีวิตสัตว์ได้ถึง 3 ชีวิต</p>
+          </div>
+
+          <h3 class="section-title">คุณสมบัติผู้บริจาค</h3>
+          <div class="checklist">
+            <div class="check-item pass"><span class="check-mark"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg></span><div><strong>อายุ 1–8 ปี</strong><small>มะขาม อายุ 3 ปี</small></div></div>
+            <div class="check-item pass"><span class="check-mark"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg></span><div><strong>น้ำหนักเกิน 25 กก. (สุนัข)</strong><small>มะขาม 28 กก.</small></div></div>
+            <div class="check-item pass"><span class="check-mark"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg></span><div><strong>วัคซีนครบถ้วน</strong><small>ตรวจสอบจากสมุดสุขภาพแล้ว</small></div></div>
+            <div class="check-item warn"><span class="check-mark warn">!</span><div><strong>ไม่ได้รับยาบางชนิด</strong><small>โปรดยืนยันว่าไม่ได้ใช้ยาป้องกันพยาธิเกินขนาด</small></div></div>
+          </div>
+
+          <h3 class="section-title">ยืนยันกรุ๊ปเลือด</h3>
+          <div class="blood-verify">
+            <div class="bv-left">
+              <span class="bv-blood" id="donorBlood">DEA 1.1−</span>
+              <span class="bv-status"><svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor"><path d="M12 2l2.4 4.9 5.4.8-3.9 3.8.9 5.4-4.8-2.5-4.8 2.5.9-5.4L4.2 7.7l5.4-.8z"/></svg> ตรวจยืนยันโดยสัตวแพทย์</span>
+            </div>
+            <button class="mini-link">อัปเดต</button>
+          </div>
+
+          <h3 class="section-title">รัศมีที่พร้อมให้บริการ</h3>
+          <div class="radius-row">
+            <button class="radius-chip" onclick="pickRadius(this,5)">5 กม.</button>
+            <button class="radius-chip active" onclick="pickRadius(this,10)">10 กม.</button>
+            <button class="radius-chip" onclick="pickRadius(this,20)">20 กม.</button>
+          </div>
+          <div class="radius-visual">
+            <div class="rv-map">
+              <span class="rv-ring" id="rvRing"></span>
+              <span class="rv-center">🏠</span>
+            </div>
+            <p>รับแจ้งเตือนคำขอในรัศมี <strong id="rvLabel">10 กม.</strong> จากตำแหน่งของคุณ</p>
+          </div>
+
+          <label class="switch-row">
+            <div><strong>เปิดรับการแจ้งเตือน SOS</strong><small>คุณจะได้รับแจ้งเมื่อมีสัตว์ต้องการเลือดที่ตรงกัน</small></div>
+            <span class="switch on" id="donorSwitch" onclick="toggleSwitch(this)"><i></i></span>
+          </label>
+
+          <button class="btn-primary full" id="donorSubmitBtn" onclick="submitDonor()">ยืนยันเป็นผู้บริจาค</button>
+          <div class="scroll-pad"></div>
+        </div>
+      </section>
+
+      <!-- ============ MORE HUB ============ -->
+      <section class="screen" id="screen-more" data-tab="more">
+        <div class="screen-scroll">
+          <div class="page-head">
+            <h1 class="page-title">เพิ่มเติม</h1>
+          </div>
+
+          <!-- โปรไฟล์เจ้าของ -->
+          <div class="mini-passport more-profile" onclick="accountMenu()">
+            <div class="mini-emoji" id="moreAvatar">🧑‍🦰</div>
+            <div>
+              <strong id="moreOwnerName">คุณกนกวรรณ</strong>
+              <small id="moreOwnerSub">1 สัตว์เลี้ยง · แตะเพื่อจัดการบัญชี</small>
+            </div>
+            <svg class="chev" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l6-6-6-6"/></svg>
+          </div>
+
+          <h3 class="section-title">สัตว์เลี้ยงของฉัน</h3>
+          <div class="more-group">
+            <button class="more-row" onclick="go('passport')">
+              <span class="more-ic" style="--c:#4A7856"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="2"/><path d="M13 9h5M13 13h5M6 16h12"/></svg></span>
+              <span class="more-label">Pet Passport</span>
+              <svg class="chev" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l6-6-6-6"/></svg>
+            </button>
+            <button class="more-row" onclick="go('healthbook')">
+              <span class="more-ic" style="--c:#A67C52"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 016.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 014 19.5v-15A2.5 2.5 0 016.5 2z"/></svg></span>
+              <span class="more-label">สมุดสุขภาพ</span>
+              <svg class="chev" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l6-6-6-6"/></svg>
+            </button>
+            <button class="more-row" onclick="go('diary')">
+              <span class="more-ic" style="--c:#A67C52"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 016.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 014 19.5v-15A2.5 2.5 0 016.5 2z"/><path d="M9 7h7M9 11h5"/></svg></span>
+              <span class="more-label">ไดอารี่เจ้าของ</span>
+              <svg class="chev" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l6-6-6-6"/></svg>
+            </button>
+          </div>
+
+          <h3 class="section-title">ฉุกเฉิน &amp; ชุมชน</h3>
+          <div class="more-group">
+            <button class="more-row" onclick="go('map')">
+              <span class="more-ic" style="--c:#C0563B"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 12-9 12s-9-5-9-12a9 9 0 1118 0z"/><circle cx="12" cy="10" r="3"/></svg></span>
+              <span class="more-label">คลินิกฉุกเฉิน (แผนที่)</span>
+              <svg class="chev" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l6-6-6-6"/></svg>
+            </button>
+            <button class="more-row" onclick="go('donor')">
+              <span class="more-ic" style="--c:#C0563B"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path d="M12 21s-7-4.5-7-10a4 4 0 017-2.6A4 4 0 0119 11c0 5.5-7 10-7 10z"/></svg></span>
+              <span class="more-label">เป็นผู้บริจาคเลือด</span>
+              <svg class="chev" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l6-6-6-6"/></svg>
+            </button>
+          </div>
+
+          <h3 class="section-title">ทั่วไป</h3>
+          <div class="more-group">
+            <button class="more-row" onclick="toggleTheme()">
+              <span class="more-ic" style="--c:#4A7856"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.8A9 9 0 1111.2 3a7 7 0 009.8 9.8z"/></svg></span>
+              <span class="more-label">ธีมสว่าง / มืด</span>
+              <svg class="chev" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l6-6-6-6"/></svg>
+            </button>
+            <button class="more-row" onclick="toast('ศูนย์ช่วยเหลือ — เร็ว ๆ นี้')">
+              <span class="more-ic" style="--c:#A67C52"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M9.1 9a3 3 0 015.8 1c0 2-3 3-3 3M12 17h.01"/></svg></span>
+              <span class="more-label">ช่วยเหลือ</span>
+              <svg class="chev" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l6-6-6-6"/></svg>
+            </button>
+            <button class="more-row" onclick="accountMenu()">
+              <span class="more-ic" style="--c:#C0563B"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4"/><path d="M16 17l5-5-5-5M21 12H9"/></svg></span>
+              <span class="more-label">ออกจากระบบ / บัญชี</span>
+              <svg class="chev" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l6-6-6-6"/></svg>
+            </button>
+          </div>
+          <div class="scroll-pad"></div>
+        </div>
+      </section>
+
+      <!-- ============ OWNER DIARY — timeline ============ -->
+      <section class="screen" id="screen-diary" data-tab="diary">
+        <div class="screen-scroll">
+          <div class="page-head">
+            <h1 class="page-title">ไดอารี่</h1>
+            <button class="icon-btn" onclick="toast('ตัวกรองเดือน — เร็ว ๆ นี้')" aria-label="กรองตามเดือน"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg></button>
+          </div>
+
+          <!-- pet switcher -->
+          <div class="map-filters" id="diaryPetSwitcher"></div>
+
+          <div class="result-summary" id="diarySummary" hidden></div>
+
+          <!-- timeline -->
+          <div class="timeline" id="diaryTimeline"></div>
+          <div class="scroll-pad"></div>
+        </div>
+        <!-- FAB -->
+        <button class="fab" onclick="openDiaryWrite()" aria-label="เขียนบันทึกใหม่">
+          <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg>
+        </button>
+      </section>
+
+      <!-- ============ OWNER DIARY — write entry ============ -->
+      <section class="screen" id="screen-diary-write" data-tab="">
+        <div class="screen-scroll">
+          <div class="page-head">
+            <button class="icon-btn" onclick="go('diary')" aria-label="กลับ"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></button>
+            <h1 class="page-title">บันทึกใหม่</h1>
+          </div>
+
+          <label class="field-label">วันนี้เป็นยังไงบ้าง?</label>
+          <div class="mood-picker" id="diaryMoodPicker">
+            <button class="mood-chip" data-mood="happy" onclick="diaryPickMood(this,'happy')" aria-pressed="false"><span class="mood-emoji">😄</span><span>มีความสุข</span></button>
+            <button class="mood-chip" data-mood="normal" onclick="diaryPickMood(this,'normal')" aria-pressed="false"><span class="mood-emoji">🙂</span><span>ปกติ</span></button>
+            <button class="mood-chip" data-mood="sad" onclick="diaryPickMood(this,'sad')" aria-pressed="false"><span class="mood-emoji">😔</span><span>เศร้า</span></button>
+            <button class="mood-chip" data-mood="sick" onclick="diaryPickMood(this,'sick')" aria-pressed="false"><span class="mood-emoji">😣</span><span>ป่วย</span></button>
+            <button class="mood-chip" data-mood="worried" onclick="diaryPickMood(this,'worried')" aria-pressed="false"><span class="mood-emoji">😴</span><span>เหนื่อย</span></button>
+          </div>
+
+          <label class="field-label">วันที่</label>
+          <input class="field" id="diaryDate" type="date" />
+
+          <label class="field-label">เรื่องราว</label>
+          <textarea class="field" id="diaryBody" rows="6" placeholder="วันนี้เพื่อนตัวน้อยเป็นยังไงบ้าง…"></textarea>
+
+          <label class="field-label">แนบรูป (สูงสุด 6)</label>
+          <div class="upload-grid" id="diaryUpload">
+            <button class="upload-tile" onclick="diaryAddPhoto()" aria-label="เพิ่มรูป">
+              <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 01-2 2H3a2 2 0 01-2-2V8a2 2 0 012-2h4l2-3h6l2 3h4a2 2 0 012 2z"/><circle cx="12" cy="13" r="4"/></svg>
+              <small id="diaryUploadCount">เพิ่มรูป 0/6</small>
+            </button>
+          </div>
+
+          <label class="field-label">แท็ก</label>
+          <div class="chip-row" id="diaryTags">
+            <button class="type-chip" onclick="diaryToggleTag(this)">อาบน้ำ</button>
+            <button class="type-chip" onclick="diaryToggleTag(this)">เที่ยว</button>
+            <button class="type-chip" onclick="diaryToggleTag(this)">อาหาร</button>
+            <button class="type-chip" onclick="diaryToggleTag(this)">หาหมอ</button>
+            <button class="type-chip" onclick="diaryToggleTag(this)">เล่น</button>
+          </div>
+          <div class="scroll-pad"></div>
+        </div>
+        <div class="ob-footer">
+          <button class="btn-primary full" id="diarySaveBtn" onclick="saveDiary()" disabled>บันทึก</button>
+        </div>
+      </section>
+
+      <!-- ============ MARKETPLACE — grid ============ -->
+      <section class="screen" id="screen-market" data-tab="market">
+        <div class="screen-scroll">
+          <div class="page-head">
+            <h1 class="page-title">ตลาดสัตว์เลี้ยง</h1>
+            <button class="icon-btn" onclick="toast('รายการที่ถูกใจ — เร็ว ๆ นี้')" aria-label="รายการที่ถูกใจ"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.8 4.6a5.5 5.5 0 00-7.8 0L12 5.6l-1-1a5.5 5.5 0 00-7.8 7.8l1 1L12 21l7.8-7.6 1-1a5.5 5.5 0 000-7.8z"/></svg></button>
+          </div>
+
+          <div class="map-search" onclick="document.getElementById('marketSearch').focus()">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4-4"/></svg>
+            <input class="market-search-input" id="marketSearch" type="search" placeholder="ค้นหาอาหาร ของเล่น อุปกรณ์…" oninput="marketSearch()" />
+          </div>
+
+          <div class="map-filters" id="marketCategories"></div>
+
+          <div class="result-summary" id="marketSummary" hidden></div>
+
+          <div class="market-grid" id="marketGrid"></div>
+          <div class="scroll-pad"></div>
+        </div>
+        <button class="fab" onclick="openMarketPost()" aria-label="ลงประกาศขาย">
+          <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg>
+        </button>
+      </section>
+
+      <!-- ============ MARKETPLACE — detail ============ -->
+      <section class="screen" id="screen-market-detail" data-tab="">
+        <div class="screen-scroll" id="marketDetailScroll">
+          <div class="page-head">
+            <button class="icon-btn" onclick="go('market')" aria-label="กลับ"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></button>
+            <h1 class="page-title">รายละเอียดสินค้า</h1>
+            <button class="icon-btn" onclick="reportAd()" aria-label="รายงานประกาศ"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/><path d="M4 22v-7"/></svg></button>
+          </div>
+          <div id="marketDetailBody"></div>
+          <div class="scroll-pad"></div>
+        </div>
+        <div class="sos-flow-footer" id="marketDetailFooter">
+          <div class="market-actions">
+            <button class="btn-outline" onclick="toast('เปิดแชทกับผู้ขาย (จำลอง)')"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.4 8.4 0 01-9 8 9 9 0 01-4-.9L3 20l1.4-4.1A8.4 8.4 0 0112 3.5a8.4 8.4 0 019 8z"/></svg> แชท</button>
+            <button class="btn-primary" onclick="contactSeller()"><svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path d="M20 15.5a1 1 0 00-1-1c-1.2 0-2.4-.2-3.5-.6a1 1 0 00-1 .2l-1.5 1.5a15 15 0 01-6.6-6.6l1.5-1.5a1 1 0 00.2-1C7.7 5.9 7.5 4.7 7.5 3.5a1 1 0 00-1-1H4a1 1 0 00-1 1A17 17 0 0020 21a1 1 0 001-1z"/></svg> ติดต่อผู้ขาย</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============ MARKETPLACE — post ad ============ -->
+      <section class="screen" id="screen-market-post" data-tab="">
+        <div class="screen-scroll">
+          <div class="page-head">
+            <button class="icon-btn" onclick="go('market')" aria-label="กลับ"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></button>
+            <h1 class="page-title">ลงประกาศขาย</h1>
+          </div>
+
+          <label class="field-label">รูปสินค้า (สูงสุด 8)</label>
+          <div class="upload-grid three" id="adUpload">
+            <button class="upload-tile" onclick="adAddPhoto()" aria-label="เพิ่มรูป">
+              <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 01-2 2H3a2 2 0 01-2-2V8a2 2 0 012-2h4l2-3h6l2 3h4a2 2 0 012 2z"/><circle cx="12" cy="13" r="4"/></svg>
+              <small id="adUploadCount">เพิ่มรูป 0/8</small>
+            </button>
+          </div>
+
+          <label class="field-label">ชื่อสินค้า</label>
+          <input class="field" id="adTitle" type="text" placeholder="เช่น อาหารเม็ดสุนัขพรีเมียม 3 กก." />
+
+          <label class="field-label">หมวดหมู่</label>
+          <div class="select-wrap">
+            <select class="field" id="adCategory"></select>
+          </div>
+
+          <div class="two-col">
+            <div>
+              <label class="field-label">ราคา (บาท)</label>
+              <input class="field" id="adPrice" type="number" inputmode="numeric" placeholder="590" />
+            </div>
+            <div>
+              <label class="field-label">&nbsp;</label>
+              <label class="checkbox-row" style="margin-top:0"><input type="checkbox" id="adNegotiable" /><span>ต่อรองได้</span></label>
+            </div>
+          </div>
+
+          <label class="field-label">สภาพสินค้า</label>
+          <div class="chip-row" id="adCondition">
+            <button class="type-chip active" data-val="new" onclick="pickOne(this)">ใหม่</button>
+            <button class="type-chip" data-val="used" onclick="pickOne(this)">มือสอง</button>
+          </div>
+
+          <label class="field-label">เหมาะกับ</label>
+          <div class="chip-row" id="adSpecies">
+            <button class="type-chip" data-val="dog" onclick="pickOne(this)">🐕 สุนัข</button>
+            <button class="type-chip" data-val="cat" onclick="pickOne(this)">🐈 แมว</button>
+            <button class="type-chip active" data-val="both" onclick="pickOne(this)">ทั้งคู่</button>
+          </div>
+
+          <label class="field-label">รายละเอียด</label>
+          <textarea class="field" id="adDesc" rows="4" placeholder="อธิบายสภาพ ขนาด เหตุผลที่ขาย ฯลฯ"></textarea>
+
+          <label class="field-label">ที่ตั้ง</label>
+          <div class="loc-card">
+            <span class="loc-ic"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 12-9 12s-9-5-9-12a9 9 0 1118 0z"/><circle cx="12" cy="10" r="3"/></svg></span>
+            <div>
+              <strong id="adLocName">เขตจตุจักร กรุงเทพฯ</strong>
+              <small>ใช้ตำแหน่งปัจจุบัน</small>
+            </div>
+            <button class="mini-link" onclick="toast('เปลี่ยนที่ตั้ง — เร็ว ๆ นี้')">เปลี่ยน</button>
+          </div>
+          <div class="scroll-pad"></div>
+        </div>
+        <div class="ob-footer">
+          <button class="btn-primary full" id="adPublishBtn" onclick="publishAd()">เผยแพร่ประกาศ</button>
+        </div>
+      </section>
+
+      <!-- ============ SOCIAL FEED ============ -->
+      <section class="screen" id="screen-feed" data-tab="feed">
+        <div class="screen-scroll">
+          <div class="page-head">
+            <h1 class="page-title">ชุมชน</h1>
+            <button class="icon-btn" onclick="toast('การแจ้งเตือน — เร็ว ๆ นี้')" aria-label="การแจ้งเตือน"><span class="notif-wrap"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 006 8c0 7-3 9-3 9h18s-3-2-3-9M13.7 21a2 2 0 01-3.4 0"/></svg><i class="notif-dot"></i></span></button>
+          </div>
+
+          <!-- story strip -->
+          <div class="story-strip" id="storyStrip"></div>
+
+          <!-- composer -->
+          <button class="composer-bar" onclick="openCompose()">
+            <div class="avatar" style="--g1:#8FBF9F;--g2:#4A7856;width:38px;height:38px;font-size:19px">🧑‍🦰</div>
+            <span class="composer-placeholder" id="composerPlaceholder">แชร์เรื่องราวของเพื่อนตัวน้อย…</span>
+            <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="var(--green)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg>
+          </button>
+
+          <div class="feed-list" id="feedList"></div>
+          <div class="scroll-pad"></div>
+        </div>
+        <button class="fab" onclick="openCompose()" aria-label="สร้างโพสต์">
+          <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg>
+        </button>
+
+        <!-- comment sheet overlay -->
+        <div class="sheet-backdrop" id="commentBackdrop" onclick="closeComments()"></div>
+        <div class="map-sheet comment-sheet" id="commentSheet">
+          <div class="sheet-handle"></div>
+          <h3 class="section-title" id="commentTitle">ความคิดเห็น</h3>
+          <div class="comment-list" id="commentList"></div>
+          <div class="comment-compose">
+            <div class="avatar" style="--g1:#8FBF9F;--g2:#4A7856;width:34px;height:34px;font-size:17px">🧑‍🦰</div>
+            <input class="field comment-input" id="commentInput" type="text" placeholder="เขียนความคิดเห็น…" />
+            <button class="comment-send" onclick="sendComment()" aria-label="ส่งความคิดเห็น"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path d="M2 21l21-9L2 3v7l15 2-15 2z"/></svg></button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============ SOCIAL FEED — compose ============ -->
+      <section class="screen" id="screen-feed-compose" data-tab="">
+        <div class="screen-scroll">
+          <div class="page-head">
+            <button class="icon-btn" onclick="go('feed')" aria-label="ปิด"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6L6 18M6 6l12 12"/></svg></button>
+            <h1 class="page-title">สร้างโพสต์</h1>
+            <button class="btn-post-mini" id="composePostBtn" onclick="publishPost()">โพสต์</button>
+          </div>
+
+          <div class="compose-author">
+            <div class="avatar" style="--g1:#8FBF9F;--g2:#4A7856">🧑‍🦰</div>
+            <div class="compose-author-info">
+              <strong id="composeOwner">คุณกนกวรรณ</strong>
+              <div class="chip-row" style="margin-top:6px">
+                <button class="type-chip active" data-val="public" onclick="pickOne(this)">🌏 สาธารณะ</button>
+                <button class="type-chip" data-val="friends" onclick="pickOne(this)">👫 เพื่อน</button>
+              </div>
+            </div>
+          </div>
+
+          <textarea class="field compose-text" id="composeBody" rows="5" placeholder="เล่าเรื่องราวของวันนี้…"></textarea>
+
+          <div class="upload-grid three" id="composeUpload">
+            <button class="upload-tile" onclick="composeAddPhoto()" aria-label="เพิ่มรูป">
+              <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 01-2 2H3a2 2 0 01-2-2V8a2 2 0 012-2h4l2-3h6l2 3h4a2 2 0 012 2z"/><circle cx="12" cy="13" r="4"/></svg>
+              <small id="composeUploadCount">เพิ่มรูป 0/10</small>
+            </button>
+          </div>
+
+          <div class="compose-tools">
+            <button class="compose-tool" onclick="composeAddPhoto()"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="var(--green)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg> รูปภาพ</button>
+            <button class="compose-tool" onclick="toast('แท็กสถานที่ — เร็ว ๆ นี้')"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="var(--danger)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 12-9 12s-9-5-9-12a9 9 0 1118 0z"/><circle cx="12" cy="10" r="3"/></svg> สถานที่</button>
+            <button class="compose-tool" onclick="toast('แท็กสัตว์เลี้ยง — เร็ว ๆ นี้')"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="var(--brown)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="4" r="2"/><circle cx="18" cy="8" r="2"/><circle cx="4" cy="8" r="2"/><path d="M8 14a4 4 0 018 0c0 3-2 4-4 4s-4-1-4-4z"/></svg> สัตว์เลี้ยง</button>
+          </div>
+          <div class="scroll-pad"></div>
+        </div>
+        <div class="ob-footer">
+          <button class="btn-primary full" id="composeFooterBtn" onclick="publishPost()" disabled>โพสต์</button>
+        </div>
+      </section>
+
+      <!-- ============ SOCIAL — story fullscreen ============ -->
+      <section class="screen" id="screen-story" data-tab="">
+        <div class="story-fullscreen" id="storyStage">
+          <div class="story-progress" id="storyProgress"></div>
+          <div class="story-head">
+            <div class="story-head-av" id="storyHeadEmoji">🐕</div>
+            <div class="story-head-info">
+              <strong id="storyHeadName">มะขาม</strong>
+              <small id="storyHeadTime">เมื่อสักครู่</small>
+            </div>
+            <button class="icon-btn light" onclick="storyClose()" aria-label="ปิดสตอรี่"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6L6 18M6 6l12 12"/></svg></button>
+          </div>
+          <div class="story-media" id="storyMedia">🐕</div>
+          <div class="story-caption" id="storyCaption"></div>
+          <!-- tap zones -->
+          <button class="story-tap left" onclick="storyPrev()" aria-label="สตอรี่ก่อนหน้า"></button>
+          <button class="story-tap right" onclick="storyNext()" aria-label="สตอรี่ถัดไป"></button>
+          <div class="story-reply">
+            <input class="story-reply-input" type="text" placeholder="ตอบกลับ…" onfocus="storyHold(true)" onblur="storyHold(false)" />
+            <button class="story-react" onclick="toast('ส่งหัวใจแล้ว ❤️')" aria-label="ส่งหัวใจ"><svg viewBox="0 0 24 24" width="24" height="24" fill="#fff"><path d="M12 21s-7-4.5-7-10a4 4 0 017-2.6A4 4 0 0119 11c0 5.5-7 10-7 10z"/></svg></button>
+          </div>
+        </div>
+      </section>
+
+    </div><!-- /viewport -->
+
+    <!-- Bottom navigation (Feed-forward: หน้าหลัก · ชุมชน · [SOS] · ตลาด · เพิ่มเติม) -->
+    <nav class="bottom-nav" id="bottomNav">
+      <button class="nav-item active" data-nav="home" onclick="go('home')">
+        <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10l9-7 9 7v10a2 2 0 01-2 2H5a2 2 0 01-2-2z"/><path d="M9 22V12h6v10"/></svg>
+        <span>หน้าหลัก</span>
+      </button>
+      <button class="nav-item" data-nav="feed" onclick="go('feed')">
+        <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 00-3-3.87M16 3.13a4 4 0 010 7.75"/></svg>
+        <span>ชุมชน</span>
+      </button>
+      <button class="nav-item nav-sos" data-nav="sos" onclick="go('sos')">
+        <span class="nav-sos-btn"><svg viewBox="0 0 24 24" width="26" height="26" fill="currentColor"><path d="M12 21s-7-4.5-7-10a4 4 0 017-2.6A4 4 0 0119 11c0 5.5-7 10-7 10z"/></svg></span>
+        <span>SOS</span>
+      </button>
+      <button class="nav-item" data-nav="market" onclick="go('market')">
+        <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2L3 6v14a2 2 0 002 2h14a2 2 0 002-2V6l-3-4z"/><path d="M3 6h18"/><path d="M16 10a4 4 0 01-8 0"/></svg>
+        <span>ตลาด</span>
+      </button>
+      <button class="nav-item" data-nav="more" onclick="go('more')">
+        <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.6"/><rect x="14" y="3" width="7" height="7" rx="1.6"/><rect x="3" y="14" width="7" height="7" rx="1.6"/><rect x="14" y="14" width="7" height="7" rx="1.6"/></svg>
+        <span>เพิ่มเติม</span>
+      </button>
+    </nav>
+
+    <!-- toast -->
+    <div class="toast" id="toast"></div>
+  </div><!-- /phone -->
+
+  <p class="proto-note">Prototype · Pet Health Passport & Emergency Hub · แตะเนวิเกชันด้านล่างเพื่อสลับหน้าจอ</p>
+  <div class="mode-badge" id="modeBadge" title="สถานะการเชื่อมต่อ backend">● กำลังตรวจสอบ…</div>
+
+  <script src="api.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

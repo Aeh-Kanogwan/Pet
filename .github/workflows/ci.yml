@@ -1,0 +1,51 @@
+name: CI
+
+# รันทุก push และทุก PR ที่แตะโค้ด backend
+on:
+  push:
+    branches: ["**"]
+    paths:
+      - "backend/**"
+      - ".github/workflows/ci.yml"
+  pull_request:
+    paths:
+      - "backend/**"
+      - ".github/workflows/ci.yml"
+
+# ยกเลิก run เก่าเมื่อมี push ใหม่บน ref เดียวกัน (ประหยัด runner)
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  build-and-test:
+    name: Typecheck & Test
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+          # lockfile อยู่ใน backend/ — ต้องชี้ path ให้ cache ทำงานถูก
+          cache-dependency-path: backend/package-lock.json
+
+      # ใช้ ci (ไม่ใช่ install) เพื่อ reproducible build จาก package-lock.json
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Typecheck
+        run: npm run typecheck
+
+      # qa กำลังเพิ่ม script "test" — --if-present กัน pipeline พังถ้ายังไม่มี
+      - name: Test
+        run: npm run test --if-present

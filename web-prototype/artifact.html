@@ -1,0 +1,1420 @@
+<title>Pet Health Passport & Emergency Hub — Prototype</title>
+<style>
+/* ============================================================
+   Pet Health Passport & Emergency Hub — Prototype styles
+   Organic CI: Leaf Green / Light Brown / Soft Cream
+   ============================================================ */
+
+/* ---- CSS variables (สีทั้งหมดปรับได้ที่นี่) ---- */
+:root{
+  --green:#4A7856;        /* Primary — Leaf Green */
+  --green-dk:#3A6045;
+  --green-soft:#E4EEE7;
+  --green-tint:#8FBF9F;
+  --brown:#A67C52;        /* Secondary — Light Brown */
+  --brown-soft:#F0E6DA;
+  --cream:#F9FAF5;        /* Background — Soft Cream */
+  --card:#FFFFFF;
+  --ink:#2A342C;          /* ตัวอักษรหลัก (เขียวเข้มอมเทา) */
+  --ink-soft:#6E7A70;     /* ตัวอักษรรอง */
+  --line:#EAEBE3;
+  --danger:#C0563B;       /* แดง/ส้มอุ่น — SOS */
+  --danger-dk:#A4442C;
+  --danger-soft:#FBE7DF;
+  --warn:#D89A3E;
+  --warn-soft:#FBF0DB;
+  --ok:#4A7856;
+
+  /* map palette */
+  --map-bg:#E9EDE2;
+  --map-block:#DCE3D2;
+  --map-road:#FBFCF8;
+  --map-green:#BFD6BF;
+
+  --radius:22px;
+  --radius-lg:26px;
+  --shadow:0 8px 24px rgba(74,120,86,.10);
+  --shadow-soft:0 4px 14px rgba(42,52,44,.07);
+  --shadow-pop:0 14px 40px rgba(42,52,44,.18);
+  --font:'Nunito Sans','Segoe UI',system-ui,-apple-system,'Helvetica Neue',sans-serif;
+}
+
+/* ---- dark mode ---- */
+body.dark{
+  --green:#6FA783;
+  --green-dk:#5B8F6C;
+  --green-soft:#233129;
+  --green-tint:#3E5A47;
+  --brown:#C09873;
+  --brown-soft:#33291F;
+  --cream:#141A15;
+  --card:#1E271F;
+  --ink:#EAF1E9;
+  --ink-soft:#9BA99E;
+  --line:#2C382E;
+  --danger:#E07658;
+  --danger-soft:#3A241C;
+  --warn:#E0AC5A;
+  --warn-soft:#332813;
+  --map-bg:#1C241D;
+  --map-block:#242F25;
+  --map-road:#33402F;
+  --map-green:#2A3A2C;
+  --shadow:0 8px 24px rgba(0,0,0,.35);
+  --shadow-soft:0 4px 14px rgba(0,0,0,.3);
+  --shadow-pop:0 14px 40px rgba(0,0,0,.5);
+}
+
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{
+  font-family:var(--font);
+  color:var(--ink);
+  background:
+    radial-gradient(1200px 600px at 15% -5%, #EEF3E8 0%, transparent 55%),
+    radial-gradient(1000px 500px at 110% 10%, #F2ECE2 0%, transparent 50%),
+    #EDF0E7;
+  display:flex;align-items:center;justify-content:center;
+  min-height:100dvh;overflow-x:hidden;
+}
+body.dark{background:radial-gradient(1000px 600px at 20% -10%,#1a231b,transparent 60%),#0E120F}
+
+/* ---- Phone frame ---- */
+.phone{
+  position:relative;
+  width:390px;height:844px;max-height:100dvh;
+  background:var(--cream);
+  border-radius:44px;
+  box-shadow:var(--shadow-pop),0 0 0 11px #1b241d,0 0 0 13px #2b3a2f;
+  overflow:hidden;
+  display:flex;flex-direction:column;
+}
+
+/* status bar */
+.statusbar{
+  height:44px;flex:none;
+  display:flex;align-items:center;justify-content:space-between;
+  padding:0 26px;font-size:14px;font-weight:800;color:var(--ink);
+  background:var(--cream);z-index:20;
+}
+.statusbar::before{content:"";position:absolute;top:9px;left:50%;transform:translateX(-50%);width:120px;height:26px;background:#1b241d;border-radius:16px;z-index:30}
+.sb-icons{display:flex;align-items:center;gap:5px}
+.sb-batt{width:22px;height:11px;border:1.6px solid var(--ink);border-radius:3px;position:relative;display:inline-block}
+.sb-batt::after{content:"";position:absolute;right:-3px;top:3px;width:2px;height:5px;background:var(--ink);border-radius:0 2px 2px 0}
+.sb-batt i{position:absolute;inset:1.5px;width:70%;background:var(--green);border-radius:1px}
+
+/* viewport & screens */
+.viewport{position:relative;flex:1;overflow:hidden}
+.screen{position:absolute;inset:0;opacity:0;visibility:hidden;transform:translateX(16px);
+  transition:opacity .32s ease,transform .32s ease,visibility .32s;pointer-events:none}
+.screen.active{opacity:1;visibility:visible;transform:none;pointer-events:auto}
+.screen-scroll{position:absolute;inset:0;overflow-y:auto;overflow-x:hidden;padding:8px 18px 0;-webkit-overflow-scrolling:touch}
+.screen-scroll::-webkit-scrollbar{width:0}
+.scroll-pad{height:96px}
+
+/* ============ HOME ============ */
+.home-header{display:flex;align-items:center;justify-content:space-between;padding:8px 2px 14px}
+.greet{font-size:13px;color:var(--ink-soft);font-weight:700}
+.greet-name{font-size:22px;font-weight:900;letter-spacing:-.3px}
+.avatar-ring{padding:2.5px;border-radius:50%;background:linear-gradient(135deg,var(--green-tint),var(--green))}
+.avatar{width:46px;height:46px;border-radius:50%;background:linear-gradient(135deg,var(--g1),var(--g2));display:flex;align-items:center;justify-content:center;font-size:24px;border:2.5px solid var(--cream)}
+
+/* pet hero card */
+.pet-hero{position:relative;border-radius:var(--radius-lg);padding:20px 18px;color:#fff;overflow:hidden;cursor:pointer;box-shadow:var(--shadow);margin-bottom:16px}
+.pet-hero-bg{position:absolute;inset:0;background:linear-gradient(135deg,#5C8B69 0%,#4A7856 55%,#3A6045 100%);z-index:0}
+.pet-hero-bg::after{content:"";position:absolute;right:-30px;top:-30px;width:160px;height:160px;background:radial-gradient(circle,rgba(255,255,255,.18),transparent 70%);border-radius:50%}
+.pet-emoji{position:absolute;right:14px;bottom:-6px;font-size:88px;z-index:1;filter:drop-shadow(0 6px 10px rgba(0,0,0,.2));opacity:.96}
+.pet-hero-info{position:relative;z-index:2}
+.pet-hero-top{display:flex;align-items:center;gap:10px}
+.pet-hero-top h2{font-size:26px;font-weight:900}
+.donor-chip{display:inline-flex;align-items:center;gap:4px;background:rgba(255,255,255,.22);backdrop-filter:blur(4px);padding:4px 9px;border-radius:20px;font-size:11px;font-weight:800}
+.pet-hero-sub{font-size:13px;opacity:.9;margin:3px 0 16px;font-weight:600}
+.pet-hero-stats{display:flex;gap:10px;max-width:74%}
+.pet-hero-stats>div{background:rgba(255,255,255,.15);backdrop-filter:blur(4px);border-radius:14px;padding:8px 11px;flex:1}
+.pet-hero-stats span{display:block;font-size:10px;opacity:.85;font-weight:700}
+.pet-hero-stats strong{font-size:14px;font-weight:900}
+.pet-hero-stats .ok{color:#CFF0D6}
+
+/* SOS button */
+.sos-btn{position:relative;width:100%;display:flex;align-items:center;gap:14px;
+  background:linear-gradient(135deg,#D2694A,#C0563B);color:#fff;border:none;
+  padding:16px 18px;border-radius:var(--radius);cursor:pointer;overflow:hidden;
+  box-shadow:0 10px 24px rgba(192,86,59,.34);margin-bottom:22px;text-align:left}
+.sos-ic{width:48px;height:48px;flex:none;border-radius:16px;background:rgba(255,255,255,.2);display:flex;align-items:center;justify-content:center}
+.sos-txt{flex:1}
+.sos-txt strong{display:block;font-size:17px;font-weight:900}
+.sos-txt small{font-size:11.5px;opacity:.92;font-weight:600}
+.sos-arrow{opacity:.9}
+.sos-pulse{position:absolute;left:32px;top:50%;transform:translateY(-50%);width:48px;height:48px;border-radius:16px;background:rgba(255,255,255,.5);animation:sosPulse 2s ease-out infinite;z-index:0}
+@keyframes sosPulse{0%{transform:translateY(-50%) scale(1);opacity:.5}100%{transform:translateY(-50%) scale(2.4);opacity:0}}
+
+/* section title */
+.section-title{font-size:15px;font-weight:900;margin:6px 2px 11px;letter-spacing:-.2px}
+
+/* alert cards */
+.alert-card{display:flex;align-items:center;gap:12px;background:var(--card);border-radius:18px;padding:13px 14px;margin-bottom:10px;box-shadow:var(--shadow-soft);cursor:pointer;border:1px solid var(--line)}
+.alert-ic{width:40px;height:40px;flex:none;border-radius:12px;display:flex;align-items:center;justify-content:center}
+.alert-ic.warn{background:var(--warn-soft);color:var(--warn)}
+.alert-ic.ok{background:var(--green-soft);color:var(--green)}
+.alert-body{flex:1}
+.alert-body strong{display:block;font-size:14px;font-weight:800}
+.alert-body small{font-size:12px;color:var(--ink-soft);font-weight:600}
+.chev{color:var(--ink-soft);flex:none}
+.alert-card.warn{border-left:4px solid var(--warn)}
+
+/* quick grid */
+.quick-grid{display:grid;grid-template-columns:1fr 1fr;gap:11px;margin-bottom:16px}
+.quick{display:flex;align-items:center;gap:11px;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:14px 13px;cursor:pointer;box-shadow:var(--shadow-soft);font-family:inherit}
+.quick-ic{width:42px;height:42px;flex:none;border-radius:13px;display:flex;align-items:center;justify-content:center;color:#fff;background:var(--c)}
+.quick span:last-child{font-size:13.5px;font-weight:800;color:var(--ink);text-align:left}
+
+.ghost-link{width:100%;background:none;border:1px dashed var(--line);color:var(--ink-soft);padding:12px;border-radius:16px;font-size:12.5px;font-weight:700;cursor:pointer;font-family:inherit}
+
+/* ============ generic form controls ============ */
+.field-label{display:block;font-size:13px;font-weight:800;margin:16px 2px 8px;color:var(--ink)}
+.field{width:100%;background:var(--card);border:1.6px solid var(--line);border-radius:15px;padding:14px 15px;font-size:15px;font-family:inherit;color:var(--ink);font-weight:700;outline:none;transition:border-color .2s,box-shadow .2s}
+.field::placeholder{color:var(--ink-soft);font-weight:600}
+.field:focus{border-color:var(--green);box-shadow:0 0 0 3px var(--green-soft)}
+textarea.field{resize:none;line-height:1.5}
+.select-wrap{position:relative}
+.select-wrap::after{content:"";position:absolute;right:17px;top:50%;width:9px;height:9px;border-right:2.4px solid var(--ink-soft);border-bottom:2.4px solid var(--ink-soft);transform:translateY(-70%) rotate(45deg);pointer-events:none}
+select.field{appearance:none;-webkit-appearance:none;cursor:pointer}
+.two-col{display:flex;gap:12px}
+.two-col>div{flex:1}
+.chip-row{display:flex;gap:9px;flex-wrap:wrap}
+.type-chip{flex:1;min-width:fit-content;background:var(--card);border:1.6px solid var(--line);border-radius:14px;padding:13px 12px;font-size:14px;font-weight:800;color:var(--ink-soft);cursor:pointer;font-family:inherit;transition:.18s;white-space:nowrap}
+.type-chip.active{border-color:var(--green);background:var(--green-soft);color:var(--green-dk)}
+.type-chip.urgent.active{border-color:var(--danger);background:var(--danger-soft);color:var(--danger-dk)}
+.checkbox-row{display:flex;align-items:center;gap:11px;margin-top:18px;font-size:13.5px;font-weight:700;cursor:pointer}
+.checkbox-row input{width:20px;height:20px;accent-color:var(--green)}
+
+/* buttons */
+.btn-primary{width:100%;display:inline-flex;align-items:center;justify-content:center;gap:8px;background:var(--green);color:#fff;border:none;padding:15px;border-radius:16px;font-size:15.5px;font-weight:900;cursor:pointer;font-family:inherit;box-shadow:0 8px 18px rgba(74,120,86,.28);transition:.18s}
+.btn-primary:active{transform:scale(.98)}
+.btn-primary.full{margin-top:18px}
+.btn-danger{width:100%;display:inline-flex;align-items:center;justify-content:center;gap:9px;background:linear-gradient(135deg,#D2694A,#C0563B);color:#fff;border:none;padding:16px;border-radius:16px;font-size:16px;font-weight:900;cursor:pointer;font-family:inherit;box-shadow:0 10px 22px rgba(192,86,59,.34)}
+.btn-outline{flex:1;display:inline-flex;align-items:center;justify-content:center;gap:7px;background:var(--card);color:var(--green);border:1.6px solid var(--green);padding:13px;border-radius:15px;font-size:14px;font-weight:800;cursor:pointer;font-family:inherit}
+.btn-ghost{flex:1;background:var(--line);color:var(--ink);border:none;padding:14px;border-radius:15px;font-size:14.5px;font-weight:800;cursor:pointer;font-family:inherit}
+
+/* icon buttons */
+.icon-btn{width:40px;height:40px;flex:none;border-radius:13px;background:var(--card);border:1px solid var(--line);display:flex;align-items:center;justify-content:center;color:var(--ink);cursor:pointer}
+.icon-btn.solid{background:var(--card);box-shadow:var(--shadow-soft)}
+.icon-btn.light{background:rgba(255,255,255,.2);border:none;color:#fff}
+.page-head{display:flex;align-items:center;gap:12px;padding:10px 2px 14px}
+.page-title{font-size:22px;font-weight:900;letter-spacing:-.3px}
+.page-head.danger .page-title{color:var(--danger-dk)}
+
+/* ============ ONBOARDING ============ */
+#screen-onboarding{background:var(--cream)}
+.ob-topbar{display:flex;align-items:center;gap:12px;padding:12px 2px 8px}
+.ob-progress{flex:1;height:8px;background:var(--line);border-radius:10px;overflow:hidden}
+.ob-progress-fill{height:100%;width:25%;background:linear-gradient(90deg,var(--green-tint),var(--green));border-radius:10px;transition:width .4s cubic-bezier(.4,0,.2,1)}
+.ob-step{font-size:13px;font-weight:900;color:var(--green)}
+.ob-step-view{display:none;animation:fadeUp .35s ease}
+.ob-step-view.active{display:block}
+@keyframes fadeUp{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+.ob-icon{font-size:52px;margin:18px 0 6px}
+.ob-title{font-size:24px;font-weight:900;letter-spacing:-.4px}
+.ob-title.center{text-align:center}
+.ob-desc{font-size:14px;color:var(--ink-soft);font-weight:600;margin-top:5px;line-height:1.55}
+.ob-desc.center{text-align:center}
+.ob-footer{flex:none;padding:14px 18px calc(14px + env(safe-area-inset-bottom));background:var(--cream);border-top:1px solid var(--line)}
+
+/* success */
+.success-anim{width:110px;height:110px;margin:36px auto 12px;position:relative;display:flex;align-items:center;justify-content:center;color:#fff}
+.success-anim svg{position:relative;z-index:2;animation:pop .5s cubic-bezier(.2,1.4,.4,1) .1s both}
+.success-ring{position:absolute;inset:0;border-radius:50%;background:linear-gradient(135deg,var(--green-tint),var(--green));box-shadow:0 10px 30px rgba(74,120,86,.4)}
+.success-ring::after{content:"";position:absolute;inset:-8px;border-radius:50%;border:3px solid var(--green-soft);animation:ripple 1.4s ease-out infinite}
+@keyframes pop{from{transform:scale(0)}to{transform:scale(1)}}
+@keyframes ripple{from{transform:scale(1);opacity:.7}to{transform:scale(1.5);opacity:0}}
+.mini-passport{display:flex;align-items:center;gap:13px;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:14px;margin-top:26px;box-shadow:var(--shadow-soft)}
+.mini-emoji{width:50px;height:50px;border-radius:14px;background:var(--green-soft);display:flex;align-items:center;justify-content:center;font-size:28px}
+.mini-passport strong{display:block;font-size:16px;font-weight:900}
+.mini-passport small{font-size:12px;color:var(--ink-soft);font-weight:600}
+.verified-mini{margin-left:auto;width:28px;height:28px;border-radius:50%;background:var(--green);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:15px}
+
+/* ============ PASSPORT ============ */
+.passport-card{position:relative;border-radius:var(--radius-lg);padding:20px;color:#fff;overflow:hidden;
+  background:linear-gradient(140deg,#5C8B69 0%,#4A7856 45%,#3A6045 100%);
+  box-shadow:0 16px 34px rgba(58,96,69,.34);margin-bottom:16px}
+.pp-shine{position:absolute;top:-60%;left:-20%;width:80%;height:220%;background:linear-gradient(90deg,transparent,rgba(255,255,255,.12),transparent);transform:rotate(20deg)}
+.pp-header{display:flex;justify-content:space-between;align-items:center;position:relative;z-index:2}
+.pp-label{font-size:11px;font-weight:900;letter-spacing:2px;opacity:.85}
+.pp-flag{font-size:12px;font-weight:800;background:rgba(255,255,255,.18);padding:3px 9px;border-radius:20px}
+.pp-main{display:flex;gap:14px;align-items:center;margin:16px 0;position:relative;z-index:2}
+.pp-photo{width:72px;height:72px;border-radius:18px;background:rgba(255,255,255,.2);display:flex;align-items:center;justify-content:center;font-size:44px;border:2px solid rgba(255,255,255,.35);flex:none}
+.pp-id h2{font-size:24px;font-weight:900}
+.pp-id p{font-size:13px;opacity:.9;font-weight:600;margin-bottom:8px}
+.pp-badges{display:flex;flex-wrap:wrap;gap:6px}
+.badge{display:inline-flex;align-items:center;gap:4px;font-size:10.5px;font-weight:800;padding:4px 8px;border-radius:20px}
+.badge.verified{background:rgba(255,255,255,.9);color:var(--green-dk)}
+.badge.donor{background:rgba(255,255,255,.2);color:#fff;border:1px solid rgba(255,255,255,.4)}
+.pp-grid{display:grid;grid-template-columns:1fr 1fr;gap:11px;position:relative;z-index:2;margin-bottom:16px}
+.pp-grid>div{background:rgba(255,255,255,.13);border-radius:13px;padding:9px 12px}
+.pp-grid span{display:block;font-size:10px;opacity:.82;font-weight:700}
+.pp-grid strong{font-size:15px;font-weight:900}
+.pp-grid .blood{color:#FFD9CC}
+.pp-footer{display:flex;align-items:center;gap:13px;position:relative;z-index:2;border-top:1px solid rgba(255,255,255,.2);padding-top:14px}
+.pp-qr{background:#fff;padding:5px;border-radius:10px;flex:none}
+.pp-owner span{display:block;font-size:10px;opacity:.82;font-weight:700}
+.pp-owner strong{font-size:15px;font-weight:900}
+.pp-owner small{font-size:11px;opacity:.88;font-weight:600}
+.pp-actions{display:flex;gap:11px;margin-bottom:8px}
+.info-list{background:var(--card);border:1px solid var(--line);border-radius:18px;overflow:hidden;box-shadow:var(--shadow-soft)}
+.info-row{display:flex;justify-content:space-between;padding:14px 16px;border-bottom:1px solid var(--line);font-size:14px}
+.info-row:last-child{border-bottom:none}
+.info-row span{color:var(--ink-soft);font-weight:600}
+.info-row strong{font-weight:800}
+
+/* ============ HEALTH BOOK / OCR ============ */
+.ocr-card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:18px;box-shadow:var(--shadow-soft);margin-bottom:8px}
+.ocr-frame{position:relative;height:170px;border-radius:18px;background:linear-gradient(135deg,var(--green-soft),var(--brown-soft));display:flex;align-items:center;justify-content:center;overflow:hidden;margin-bottom:14px}
+.ocr-doc{font-size:70px;filter:drop-shadow(0 6px 8px rgba(0,0,0,.12))}
+.ocr-corner{position:absolute;width:26px;height:26px;border:3px solid var(--green)}
+.ocr-corner.tl{top:14px;left:14px;border-right:none;border-bottom:none;border-radius:8px 0 0 0}
+.ocr-corner.tr{top:14px;right:14px;border-left:none;border-bottom:none;border-radius:0 8px 0 0}
+.ocr-corner.bl{bottom:14px;left:14px;border-right:none;border-top:none;border-radius:0 0 0 8px}
+.ocr-corner.br{bottom:14px;right:14px;border-left:none;border-top:none;border-radius:0 0 8px 0}
+.ocr-scanline{position:absolute;left:14px;right:14px;height:3px;background:linear-gradient(90deg,transparent,var(--green),transparent);top:14px;opacity:0;box-shadow:0 0 12px var(--green)}
+.ocr-scanline.run{animation:scan 1.6s ease-in-out infinite;opacity:1}
+@keyframes scan{0%{top:14px}50%{top:150px}100%{top:14px}}
+.ocr-hint{text-align:center;font-size:13px;color:var(--ink-soft);font-weight:600;margin-bottom:14px}
+
+.ocr-review{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:16px;box-shadow:var(--shadow-soft);animation:fadeUp .4s ease}
+.ai-tag{display:inline-flex;align-items:center;gap:7px;background:var(--green-soft);color:var(--green-dk);font-size:12px;font-weight:800;padding:7px 12px;border-radius:20px;margin-bottom:14px}
+.ai-dot{width:8px;height:8px;border-radius:50%;background:var(--green);animation:blink 1.2s infinite}
+@keyframes blink{50%{opacity:.3}}
+.review-field{position:relative;margin-bottom:13px}
+.review-field label{display:block;font-size:12px;font-weight:800;color:var(--ink-soft);margin-bottom:6px}
+.field.editable{padding-right:96px;font-size:14px;padding-top:12px;padding-bottom:12px}
+.field.editable.warn-border{border-color:var(--warn);background:var(--warn-soft)}
+.conf{position:absolute;right:11px;bottom:12px;font-size:10.5px;font-weight:800;padding:3px 8px;border-radius:20px}
+.conf.high{background:var(--green-soft);color:var(--green-dk)}
+.conf.mid{background:var(--warn-soft);color:var(--warn)}
+.review-actions{display:flex;gap:10px;margin-top:6px}
+
+/* timeline */
+.timeline{position:relative;padding-left:6px}
+.tl-item{position:relative;display:flex;gap:14px;padding-bottom:18px}
+.tl-item::before{content:"";position:absolute;left:12px;top:26px;bottom:-2px;width:2px;background:var(--line)}
+.tl-item:last-child::before{display:none}
+.tl-marker{width:26px;height:26px;flex:none;border-radius:50%;display:flex;align-items:center;justify-content:center;color:#fff;z-index:1;box-shadow:0 0 0 4px var(--cream)}
+.tl-marker.ok{background:var(--green)}
+.tl-marker.warn{background:var(--warn)}
+.tl-marker.over{background:var(--danger)}
+.tl-body{flex:1;background:var(--card);border:1px solid var(--line);border-radius:15px;padding:12px 14px;box-shadow:var(--shadow-soft)}
+.tl-top{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:3px}
+.tl-top strong{font-size:14px;font-weight:800}
+.tl-body small{font-size:11.5px;color:var(--ink-soft);font-weight:600}
+.status-pill{font-size:10.5px;font-weight:800;padding:3px 9px;border-radius:20px;white-space:nowrap;flex:none}
+.status-pill.ok{background:var(--green-soft);color:var(--green-dk)}
+.status-pill.warn{background:var(--warn-soft);color:var(--warn)}
+.status-pill.over{background:var(--danger-soft);color:var(--danger-dk)}
+
+/* ============ SOS FLOW ============ */
+#screen-sos .screen-scroll{padding-bottom:0}
+.sos-step{display:none;animation:fadeUp .35s ease}
+.sos-step.active{display:block}
+.danger-banner{display:flex;align-items:center;gap:10px;background:var(--danger-soft);color:var(--danger-dk);border-radius:15px;padding:12px 14px;font-size:12.5px;font-weight:800;line-height:1.4;margin-bottom:6px}
+.danger-banner svg{flex:none}
+.loc-card{display:flex;align-items:center;gap:12px;background:var(--card);border:1.6px solid var(--line);border-radius:15px;padding:13px}
+.loc-ic{width:38px;height:38px;flex:none;border-radius:11px;background:var(--green-soft);color:var(--green);display:flex;align-items:center;justify-content:center}
+.loc-card strong{display:block;font-size:13.5px;font-weight:800}
+.loc-card small{font-size:11px;color:var(--ink-soft);font-weight:600}
+.loc-card>div{flex:1}
+.mini-link{background:none;border:none;color:var(--green);font-size:12.5px;font-weight:800;cursor:pointer;font-family:inherit;flex:none}
+.sos-flow-footer{flex:none;padding:14px 18px calc(14px + env(safe-area-inset-bottom));background:var(--cream);border-top:1px solid var(--line)}
+
+/* searching / radar */
+.searching-wrap{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding-top:56px}
+.radar{position:relative;width:230px;height:230px;display:flex;align-items:center;justify-content:center;margin-bottom:26px}
+.radar-ring{position:absolute;border:1.6px solid var(--green-tint);border-radius:50%;opacity:.5}
+.radar-ring.r1{inset:0}.radar-ring.r2{inset:38px}.radar-ring.r3{inset:76px}
+.radar-sweep{position:absolute;inset:0;border-radius:50%;background:conic-gradient(from 0deg,transparent 0deg,rgba(74,120,86,.28) 60deg,transparent 90deg);animation:sweep 2.4s linear infinite}
+@keyframes sweep{to{transform:rotate(360deg)}}
+.radar-center{width:64px;height:64px;border-radius:50%;background:linear-gradient(135deg,var(--danger),var(--danger-dk));display:flex;align-items:center;justify-content:center;font-size:30px;z-index:2;box-shadow:0 6px 18px rgba(192,86,59,.4)}
+.radar-blip{position:absolute;width:14px;height:14px;border-radius:50%;background:var(--green);box-shadow:0 0 0 4px var(--green-soft);animation:blipPop 2.4s ease-in-out infinite}
+.radar-blip.b1{top:30%;left:24%;animation-delay:.3s}
+.radar-blip.b2{top:66%;left:70%;animation-delay:1s}
+.radar-blip.b3{top:22%;left:68%;animation-delay:1.7s}
+@keyframes blipPop{0%,80%,100%{transform:scale(0);opacity:0}20%,60%{transform:scale(1);opacity:1}}
+.searching-title{font-size:21px;font-weight:900;margin-bottom:8px}
+.searching-sub{font-size:14px;color:var(--ink-soft);font-weight:600}
+.searching-sub strong{color:var(--green);font-size:16px}
+.searching-blood{margin-top:16px;background:var(--danger-soft);color:var(--danger-dk);font-weight:900;font-size:15px;padding:9px 20px;border-radius:30px}
+
+/* results */
+.result-summary{font-size:13.5px;color:var(--ink-soft);font-weight:600;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin-bottom:14px}
+.result-count{color:var(--green);font-weight:900}
+.result-summary strong{color:var(--ink);font-weight:900}
+.donor-result{display:flex;align-items:center;gap:13px;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:13px 14px;margin-bottom:11px;box-shadow:var(--shadow-soft)}
+.donor-result.online{border-left:4px solid var(--green)}
+.dr-avatar{position:relative;width:50px;height:50px;flex:none;border-radius:15px;background:var(--green-soft);display:flex;align-items:center;justify-content:center;font-size:28px}
+.dr-avatar.off{filter:grayscale(.6);opacity:.75}
+.dr-status{position:absolute;right:-2px;bottom:-2px;width:14px;height:14px;border-radius:50%;background:var(--green);border:2.5px solid var(--card)}
+.dr-status.off{background:var(--ink-soft)}
+.dr-info{flex:1;min-width:0}
+.dr-top{display:flex;align-items:center;gap:8px}
+.dr-top strong{font-size:15.5px;font-weight:900}
+.dr-badge{font-size:10px;font-weight:800;color:var(--green-dk);background:var(--green-soft);padding:2px 7px;border-radius:12px}
+.donor-result small{display:block;font-size:11.5px;color:var(--ink-soft);font-weight:600;margin:2px 0 4px}
+.dr-dist{display:inline-flex;align-items:center;gap:4px;font-size:12px;font-weight:800;color:var(--green)}
+.btn-call{width:46px;height:46px;flex:none;border-radius:14px;background:var(--green);color:#fff;border:none;display:flex;align-items:center;justify-content:center;cursor:pointer;box-shadow:0 6px 14px rgba(74,120,86,.3)}
+.btn-call.ghost{background:var(--card);color:var(--ink-soft);border:1.6px solid var(--line);box-shadow:none}
+
+/* ============ SOS ALERT fullscreen ============ */
+#screen-alert{background:linear-gradient(160deg,#C0563B 0%,#A4442C 100%)}
+.alert-fullscreen{position:relative;height:100%;display:flex;flex-direction:column;color:#fff;padding:0 24px;overflow:hidden}
+.alert-pulse-bg{position:absolute;top:-10%;left:50%;transform:translateX(-50%);width:420px;height:420px;border-radius:50%;background:radial-gradient(circle,rgba(255,255,255,.14),transparent 60%);animation:alertBg 2.5s ease-out infinite}
+@keyframes alertBg{0%{transform:translateX(-50%) scale(.8);opacity:.8}100%{transform:translateX(-50%) scale(1.5);opacity:0}}
+.alert-close{position:absolute;top:16px;right:16px;z-index:5}
+.alert-content{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;position:relative;z-index:2}
+.alert-big-ic{width:96px;height:96px;border-radius:50%;background:rgba(255,255,255,.18);display:flex;align-items:center;justify-content:center;margin-bottom:20px;animation:heartBeat 1.3s ease-in-out infinite}
+@keyframes heartBeat{0%,100%{transform:scale(1)}15%{transform:scale(1.15)}30%{transform:scale(1)}45%{transform:scale(1.12)}}
+.alert-eyebrow{font-size:12px;font-weight:900;letter-spacing:2px;text-transform:uppercase;opacity:.9;background:rgba(255,255,255,.16);padding:5px 14px;border-radius:20px}
+.alert-h1{font-size:28px;font-weight:900;margin:16px 0 12px;line-height:1.15}
+.alert-p{font-size:15px;font-weight:600;opacity:.95;line-height:1.6}
+.alert-blood{font-size:26px;font-weight:900;display:inline-block;margin-top:8px;background:rgba(255,255,255,.2);padding:4px 18px;border-radius:16px}
+.alert-meta{display:flex;align-items:center;gap:14px;background:rgba(255,255,255,.14);border-radius:18px;padding:14px 18px;margin-top:28px}
+.alert-meta>div{text-align:center}
+.alert-meta span{display:block;font-size:10px;opacity:.85;font-weight:700}
+.alert-meta strong{font-size:15px;font-weight:900}
+.alert-meta .crit{color:#FFE08A}
+.alert-meta .divider{width:1px;height:28px;background:rgba(255,255,255,.3)}
+.alert-actions{display:flex;gap:12px;padding:0 0 calc(30px + env(safe-area-inset-bottom));position:relative;z-index:2}
+.btn-decline{flex:1;background:rgba(255,255,255,.16);color:#fff;border:none;padding:16px;border-radius:16px;font-size:15px;font-weight:800;cursor:pointer;font-family:inherit}
+.btn-accept{flex:2;display:inline-flex;align-items:center;justify-content:center;gap:8px;background:#fff;color:var(--danger-dk);border:none;padding:16px;border-radius:16px;font-size:16px;font-weight:900;cursor:pointer;font-family:inherit;box-shadow:0 10px 26px rgba(0,0,0,.25)}
+
+/* ============ MAP ============ */
+.map-wrap{position:relative;height:100%;overflow:hidden}
+.map-canvas{position:absolute;inset:0}
+.map-roads{width:100%;height:100%;display:block}
+.map-me{position:absolute;transform:translate(-50%,-50%);z-index:3}
+.me-dot{display:block;width:18px;height:18px;border-radius:50%;background:#2B7FE0;border:3px solid #fff;box-shadow:0 2px 8px rgba(0,0,0,.3)}
+.me-pulse{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:18px;height:18px;border-radius:50%;background:rgba(43,127,224,.4);animation:mePulse 2s ease-out infinite}
+@keyframes mePulse{0%{transform:translate(-50%,-50%) scale(1);opacity:.6}100%{transform:translate(-50%,-50%) scale(3.5);opacity:0}}
+.map-pin{position:absolute;transform:translate(-50%,-100%);background:none;border:none;cursor:pointer;z-index:4;transition:transform .15s}
+.map-pin:active{transform:translate(-50%,-100%) scale(.9)}
+.pin-body{display:flex;align-items:center;justify-content:center;width:38px;height:38px;background:var(--ink-soft);border-radius:50% 50% 50% 4px;transform:rotate(45deg);font-size:0;box-shadow:0 4px 10px rgba(0,0,0,.25);position:relative}
+.pin-body::after{content:"🏥";transform:rotate(-45deg);font-size:18px}
+.map-pin.open .pin-body{background:var(--danger)}
+.map-pin.selected .pin-body{background:var(--green);transform:rotate(45deg) scale(1.15)}
+.pin-tip{display:none}
+
+.map-top{position:absolute;top:0;left:0;right:0;padding:10px 16px 0;z-index:6}
+.map-head{padding:8px 0}
+.map-search{flex:1;display:flex;align-items:center;gap:9px;background:var(--card);border-radius:15px;padding:13px 15px;font-size:14px;font-weight:700;color:var(--ink-soft);box-shadow:var(--shadow-soft)}
+.map-filters{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px}
+.map-filters::-webkit-scrollbar{height:0}
+.filter-chip{flex:none;display:inline-flex;align-items:center;gap:6px;background:var(--card);border:1px solid var(--line);border-radius:20px;padding:8px 14px;font-size:12.5px;font-weight:800;color:var(--ink);cursor:pointer;font-family:inherit;box-shadow:var(--shadow-soft);white-space:nowrap}
+.filter-chip.active{background:var(--green);color:#fff;border-color:var(--green)}
+.dot24{width:8px;height:8px;border-radius:50%;background:#54c07a}
+.filter-chip.active .dot24{background:#CFF0D6}
+
+.map-sheet{position:absolute;left:0;right:0;bottom:0;background:var(--card);border-radius:26px 26px 0 0;padding:8px 18px calc(20px + env(safe-area-inset-bottom));box-shadow:0 -8px 26px rgba(0,0,0,.12);z-index:7;transform:translateY(0);transition:transform .3s}
+.sheet-handle{width:40px;height:5px;border-radius:5px;background:var(--line);margin:6px auto 14px}
+.clinic-head{display:flex;gap:12px;align-items:center;margin-bottom:12px}
+.clinic-ic{width:48px;height:48px;flex:none;border-radius:14px;background:var(--danger-soft);display:flex;align-items:center;justify-content:center;font-size:26px}
+.clinic-top{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.clinic-name strong{font-size:16px;font-weight:900}
+.open-badge{font-size:10.5px;font-weight:800;color:var(--green-dk);background:var(--green-soft);padding:3px 8px;border-radius:12px}
+.open-badge.closed{color:var(--ink-soft);background:var(--line)}
+.clinic-name small{font-size:12px;color:var(--ink-soft);font-weight:600}
+.star{color:var(--warn);font-weight:800}
+.clinic-tags{display:flex;gap:7px;flex-wrap:wrap;margin-bottom:14px}
+.c-tag{font-size:11.5px;font-weight:800;background:var(--cream);border:1px solid var(--line);padding:6px 10px;border-radius:20px}
+.clinic-actions{display:flex;gap:11px}
+
+/* ============ DONOR SETUP ============ */
+.donor-hero{text-align:center;background:linear-gradient(135deg,var(--green-soft),var(--brown-soft));border-radius:var(--radius-lg);padding:24px 18px;margin-bottom:6px}
+.donor-hero-ic{width:66px;height:66px;margin:0 auto 12px;border-radius:20px;background:linear-gradient(135deg,var(--danger),var(--danger-dk));color:#fff;display:flex;align-items:center;justify-content:center;box-shadow:0 8px 18px rgba(192,86,59,.3)}
+.donor-hero h2{font-size:20px;font-weight:900}
+.donor-hero p{font-size:13px;color:var(--ink-soft);font-weight:600;margin-top:5px}
+.checklist{display:flex;flex-direction:column;gap:10px}
+.check-item{display:flex;align-items:center;gap:12px;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:13px 14px;box-shadow:var(--shadow-soft)}
+.check-mark{width:28px;height:28px;flex:none;border-radius:9px;background:var(--green);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:900}
+.check-mark.warn{background:var(--warn)}
+.check-item.warn{border-left:4px solid var(--warn)}
+.check-item strong{display:block;font-size:14px;font-weight:800}
+.check-item small{font-size:11.5px;color:var(--ink-soft);font-weight:600}
+.blood-verify{display:flex;align-items:center;justify-content:space-between;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:15px;box-shadow:var(--shadow-soft)}
+.bv-blood{font-size:22px;font-weight:900;color:var(--danger)}
+.bv-status{display:flex;align-items:center;gap:5px;font-size:11.5px;font-weight:800;color:var(--green);margin-top:3px}
+.radius-row{display:flex;gap:10px}
+.radius-chip{flex:1;background:var(--card);border:1.6px solid var(--line);border-radius:14px;padding:14px;font-size:15px;font-weight:900;color:var(--ink-soft);cursor:pointer;font-family:inherit}
+.radius-chip.active{border-color:var(--green);background:var(--green-soft);color:var(--green-dk)}
+.radius-visual{text-align:center;margin-top:16px}
+.rv-map{position:relative;width:170px;height:170px;margin:0 auto 12px;background:radial-gradient(circle,var(--green-soft),transparent 70%);border-radius:50%;display:flex;align-items:center;justify-content:center}
+.rv-ring{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);border:2px dashed var(--green);border-radius:50%;background:rgba(74,120,86,.08);transition:width .4s,height .4s}
+.rv-center{font-size:30px;z-index:2}
+.radius-visual p{font-size:13px;color:var(--ink-soft);font-weight:600}
+.radius-visual strong{color:var(--green)}
+.switch-row{display:flex;align-items:center;justify-content:space-between;gap:14px;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:15px;margin-top:16px;box-shadow:var(--shadow-soft)}
+.switch-row strong{display:block;font-size:14px;font-weight:800}
+.switch-row small{font-size:11.5px;color:var(--ink-soft);font-weight:600}
+.switch{width:50px;height:29px;border-radius:20px;background:var(--line);flex:none;position:relative;cursor:pointer;transition:background .25s}
+.switch i{position:absolute;top:3px;left:3px;width:23px;height:23px;border-radius:50%;background:#fff;transition:left .25s;box-shadow:0 2px 5px rgba(0,0,0,.2)}
+.switch.on{background:var(--green)}
+.switch.on i{left:24px}
+
+/* ============ BOTTOM NAV ============ */
+.bottom-nav{flex:none;display:flex;align-items:flex-end;justify-content:space-around;
+  background:var(--card);border-top:1px solid var(--line);
+  padding:8px 6px calc(8px + env(safe-area-inset-bottom));position:relative;z-index:15;
+  box-shadow:0 -4px 20px rgba(42,52,44,.06)}
+.nav-item{flex:1;background:none;border:none;display:flex;flex-direction:column;align-items:center;gap:3px;color:var(--ink-soft);cursor:pointer;font-family:inherit;font-size:10.5px;font-weight:800;padding:4px 0;transition:color .2s}
+.nav-item.active{color:var(--green)}
+.nav-sos{position:relative}
+.nav-sos-btn{width:52px;height:52px;border-radius:50%;background:linear-gradient(135deg,#D2694A,#C0563B);color:#fff;display:flex;align-items:center;justify-content:center;margin-top:-24px;box-shadow:0 8px 18px rgba(192,86,59,.4);border:4px solid var(--card)}
+.nav-sos span:last-child{color:var(--danger)}
+
+/* ============ TOAST ============ */
+.toast{position:absolute;left:50%;bottom:96px;transform:translate(-50%,20px);background:var(--ink);color:#fff;padding:12px 20px;border-radius:30px;font-size:13px;font-weight:800;opacity:0;pointer-events:none;transition:.3s;z-index:50;max-width:80%;text-align:center;box-shadow:var(--shadow-pop)}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+
+/* ============ theme toggle & note ============ */
+.theme-toggle{position:fixed;top:20px;right:20px;width:44px;height:44px;border-radius:50%;background:var(--card);border:1px solid var(--line);color:var(--ink);display:flex;align-items:center;justify-content:center;cursor:pointer;box-shadow:var(--shadow-soft);z-index:100}
+.proto-note{position:fixed;bottom:14px;left:50%;transform:translateX(-50%);font-size:11px;color:#8a9686;font-weight:700;text-align:center;width:90%;pointer-events:none}
+
+/* ============ responsive: เต็มจอบนมือถือ ============ */
+@media (max-width:440px){
+  body{align-items:stretch}
+  .phone{width:100%;height:100dvh;max-height:none;border-radius:0;box-shadow:none}
+  .statusbar::before{display:none}
+  .theme-toggle{top:auto;bottom:16px;right:12px;width:38px;height:38px}
+  .proto-note{display:none}
+}
+
+</style>
+
+  <!-- ปุ่มสลับ dark mode (ลอยมุมบนขวานอกกรอบมือถือบน desktop) -->
+  <button id="themeToggle" class="theme-toggle" title="สลับโหมดสว่าง/มืด" aria-label="สลับธีม">
+    <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path></svg>
+  </button>
+
+  <!-- กรอบมือถือกลางจอ -->
+  <div class="phone" role="application" aria-label="Pet Health Passport Prototype">
+    <!-- แถบสถานะจำลอง -->
+    <div class="statusbar">
+      <span class="sb-time">9:41</span>
+      <span class="sb-icons">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><path d="M2 20h3v-6H2v6zm5 0h3V9H7v11zm5 0h3V4h-3v16zm5 0h3v-9h-3v9z"/></svg>
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><path d="M12 4C7 4 2.7 6.6 1 10.5 2.7 14.4 7 17 12 17s9.3-2.6 11-6.5C21.3 6.6 17 4 12 4zm0 11a4.5 4.5 0 110-9 4.5 4.5 0 010 9z" opacity=".0"/><path d="M1 6l2 2c5-5 13-5 18 0l2-2C17-1 7-1 1 6zm8 8l3 3 3-3a4.2 4.2 0 00-6 0zm-4-4l2 2a7 7 0 018 0l2-2c-3.3-3.3-8.7-3.3-12 0z"/></svg>
+        <span class="sb-batt"><i></i></span>
+      </span>
+    </div>
+
+    <!-- พื้นที่เนื้อหาสกรีน -->
+    <div class="viewport" id="viewport">
+
+      <!-- ============ HOME / DASHBOARD ============ -->
+      <section class="screen active" id="screen-home" data-tab="home">
+        <div class="screen-scroll">
+          <header class="home-header">
+            <div>
+              <p class="greet">สวัสดีตอนเช้า 🌿</p>
+              <h1 class="greet-name">คุณกนกวรรณ</h1>
+            </div>
+            <div class="avatar-ring">
+              <div class="avatar" style="--g1:#8FBF9F;--g2:#4A7856">🧑‍🦰</div>
+            </div>
+          </header>
+
+          <!-- การ์ดสัตว์เลี้ยง -->
+          <div class="pet-hero" onclick="go('passport')">
+            <div class="pet-hero-bg"></div>
+            <div class="pet-emoji">🐕</div>
+            <div class="pet-hero-info">
+              <div class="pet-hero-top">
+                <h2>มะขาม</h2>
+                <span class="donor-chip"><svg viewBox="0 0 24 24" width="12" height="12" fill="currentColor"><path d="M12 21s-7-4.5-7-10a4 4 0 017-2.6A4 4 0 0119 11c0 5.5-7 10-7 10z"/></svg> ผู้บริจาค</span>
+              </div>
+              <p class="pet-hero-sub">โกลเด้น รีทรีฟเวอร์ · 3 ปี</p>
+              <div class="pet-hero-stats">
+                <div><span>กรุ๊ปเลือด</span><strong>DEA 1.1−</strong></div>
+                <div><span>น้ำหนัก</span><strong>28 กก.</strong></div>
+                <div><span>สถานะ</span><strong class="ok">แข็งแรง</strong></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- ปุ่ม SOS เด่น -->
+          <button class="sos-btn" onclick="go('sos')">
+            <span class="sos-pulse"></span>
+            <span class="sos-ic">
+              <svg viewBox="0 0 24 24" width="26" height="26" fill="currentColor"><path d="M12 21s-7-4.5-7-10a4 4 0 017-2.6A4 4 0 0119 11c0 5.5-7 10-7 10z"/></svg>
+            </span>
+            <span class="sos-txt">
+              <strong>SOS ขอเลือดด่วน</strong>
+              <small>ตามหาผู้บริจาคใกล้คุณภายในไม่กี่นาที</small>
+            </span>
+            <svg class="sos-arrow" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l6-6-6-6"/></svg>
+          </button>
+
+          <!-- แจ้งเตือนวัคซีน -->
+          <h3 class="section-title">การแจ้งเตือน</h3>
+          <div class="alert-card warn" onclick="go('healthbook')">
+            <div class="alert-ic warn"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.3 3.9l-8 13.9A2 2 0 004 21h16a2 2 0 001.7-3.2l-8-13.9a2 2 0 00-3.4 0z"/><path d="M12 9v4M12 17h.01"/></svg></div>
+            <div class="alert-body">
+              <strong>วัคซีนพิษสุนัขบ้าใกล้ครบกำหนด</strong>
+              <small>ครบกำหนดใน 8 วัน · 30 ก.ค. 2569</small>
+            </div>
+            <svg class="chev" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l6-6-6-6"/></svg>
+          </div>
+          <div class="alert-card ok">
+            <div class="alert-ic ok"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg></div>
+            <div class="alert-body">
+              <strong>วัคซีนรวม 5 โรค ครบถ้วน</strong>
+              <small>ฉีดล่าสุด 12 ก.พ. 2569</small>
+            </div>
+          </div>
+
+          <!-- quick actions -->
+          <h3 class="section-title">เข้าถึงด่วน</h3>
+          <div class="quick-grid">
+            <button class="quick" onclick="go('map')">
+              <span class="quick-ic" style="--c:#4A7856"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 12-9 12s-9-5-9-12a9 9 0 1118 0z"/><circle cx="12" cy="10" r="3"/></svg></span>
+              <span>คลินิกฉุกเฉิน</span>
+            </button>
+            <button class="quick" onclick="go('healthbook')">
+              <span class="quick-ic" style="--c:#A67C52"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 016.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 014 19.5v-15A2.5 2.5 0 016.5 2z"/></svg></span>
+              <span>สมุดสุขภาพ</span>
+            </button>
+            <button class="quick" onclick="go('donor')">
+              <span class="quick-ic" style="--c:#C0563B"><svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor"><path d="M12 21s-7-4.5-7-10a4 4 0 017-2.6A4 4 0 0119 11c0 5.5-7 10-7 10z"/></svg></span>
+              <span>เป็นผู้บริจาค</span>
+            </button>
+            <button class="quick" onclick="startOnboarding()">
+              <span class="quick-ic" style="--c:#4A7856"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg></span>
+              <span>เพิ่มสัตว์เลี้ยง</span>
+            </button>
+          </div>
+
+          <!-- จำลองรับ SOS (ฝั่งผู้บริจาค) -->
+          <button class="ghost-link" onclick="go('alert')">▸ จำลอง: ได้รับการแจ้งเตือน SOS (ฝั่งผู้บริจาค)</button>
+          <div class="scroll-pad"></div>
+        </div>
+      </section>
+
+      <!-- ============ ADD PET ONBOARDING ============ -->
+      <section class="screen" id="screen-onboarding" data-tab="">
+        <div class="screen-scroll">
+          <div class="ob-topbar">
+            <button class="icon-btn" onclick="obBack()"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></button>
+            <div class="ob-progress"><div class="ob-progress-fill" id="obFill"></div></div>
+            <span class="ob-step" id="obStepNum">1/4</span>
+          </div>
+
+          <!-- Step 1: Basics -->
+          <div class="ob-step-view active" data-step="1">
+            <div class="ob-icon">🐾</div>
+            <h2 class="ob-title">มาเริ่มกันเลย</h2>
+            <p class="ob-desc">เพิ่มข้อมูลพื้นฐานของเพื่อนตัวน้อยของคุณ</p>
+            <label class="field-label">ชนิดสัตว์</label>
+            <div class="chip-row">
+              <button class="type-chip active" data-type="dog" onclick="selectType(this,'dog')">🐕 สุนัข</button>
+              <button class="type-chip" data-type="cat" onclick="selectType(this,'cat')">🐈 แมว</button>
+            </div>
+            <label class="field-label">ชื่อสัตว์เลี้ยง</label>
+            <input class="field" type="text" placeholder="เช่น มะขาม" />
+            <label class="field-label">สายพันธุ์</label>
+            <div class="select-wrap">
+              <select class="field">
+                <option>โกลเด้น รีทรีฟเวอร์</option>
+                <option>ลาบราดอร์</option>
+                <option>ปอมเมอเรเนียน</option>
+                <option>ชิวาวา</option>
+                <option>พันธุ์ผสม</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- Step 2: Details -->
+          <div class="ob-step-view" data-step="2">
+            <div class="ob-icon">📏</div>
+            <h2 class="ob-title">รายละเอียด</h2>
+            <p class="ob-desc">ข้อมูลนี้ช่วยคำนวณปริมาณยาและการดูแล</p>
+            <div class="two-col">
+              <div>
+                <label class="field-label">น้ำหนัก (กก.)</label>
+                <input class="field" type="number" placeholder="28" />
+              </div>
+              <div>
+                <label class="field-label">อายุ (ปี)</label>
+                <input class="field" type="number" placeholder="3" />
+              </div>
+            </div>
+            <label class="field-label">วันเกิด</label>
+            <input class="field" type="date" />
+            <label class="field-label">เพศ</label>
+            <div class="chip-row">
+              <button class="type-chip active" onclick="pickOne(this)">♂ เพศผู้</button>
+              <button class="type-chip" onclick="pickOne(this)">♀ เพศเมีย</button>
+            </div>
+          </div>
+
+          <!-- Step 3: Medical -->
+          <div class="ob-step-view" data-step="3">
+            <div class="ob-icon">🩺</div>
+            <h2 class="ob-title">ข้อมูลทางการแพทย์</h2>
+            <p class="ob-desc">สำคัญมากในกรณีฉุกเฉิน — ช่วยชีวิตได้</p>
+            <label class="field-label">กรุ๊ปเลือด</label>
+            <div class="select-wrap">
+              <select class="field" id="obBlood">
+                <optgroup label="สุนัข">
+                  <option>DEA 1.1+</option>
+                  <option>DEA 1.1−</option>
+                  <option>DEA 1.2</option>
+                  <option>DEA 3</option>
+                  <option>DEA 4</option>
+                  <option>DEA 5</option>
+                  <option>DEA 7</option>
+                </optgroup>
+              </select>
+            </div>
+            <label class="field-label">ประวัติการแพ้ยา / อาหาร</label>
+            <textarea class="field" rows="3" placeholder="เช่น แพ้ยาเพนิซิลลิน (ถ้าไม่มีเว้นว่างได้)"></textarea>
+            <label class="checkbox-row">
+              <input type="checkbox" checked />
+              <span>ยินยอมให้เป็นผู้บริจาคเลือดในกรณีฉุกเฉิน</span>
+            </label>
+          </div>
+
+          <!-- Step 4: Success -->
+          <div class="ob-step-view" data-step="4">
+            <div class="success-anim">
+              <div class="success-ring"></div>
+              <svg viewBox="0 0 24 24" width="56" height="56" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg>
+            </div>
+            <h2 class="ob-title center">เพิ่มสำเร็จ!</h2>
+            <p class="ob-desc center">Passport ดิจิทัลของ “มะขาม” พร้อมใช้งานแล้ว<br>เราจะแจ้งเตือนวัคซีนให้อัตโนมัติ</p>
+            <div class="mini-passport">
+              <div class="mini-emoji">🐕</div>
+              <div>
+                <strong>มะขาม</strong>
+                <small>DEA 1.1− · โกลเด้น รีทรีฟเวอร์</small>
+              </div>
+              <span class="verified-mini">✓</span>
+            </div>
+          </div>
+        </div>
+        <div class="ob-footer">
+          <button class="btn-primary" id="obNext" onclick="obNext()">ถัดไป</button>
+        </div>
+      </section>
+
+      <!-- ============ PET PASSPORT ============ -->
+      <section class="screen" id="screen-passport" data-tab="passport">
+        <div class="screen-scroll">
+          <div class="page-head">
+            <h1 class="page-title">Pet Passport</h1>
+            <button class="icon-btn"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4"/></svg></button>
+          </div>
+
+          <!-- การ์ด ID ดิจิทัล -->
+          <div class="passport-card">
+            <div class="pp-shine"></div>
+            <div class="pp-header">
+              <span class="pp-label">DIGITAL PET ID</span>
+              <span class="pp-flag">🇹🇭 TH</span>
+            </div>
+            <div class="pp-main">
+              <div class="pp-photo">🐕</div>
+              <div class="pp-id">
+                <h2>มะขาม</h2>
+                <p>Golden Retriever</p>
+                <div class="pp-badges">
+                  <span class="badge verified"><svg viewBox="0 0 24 24" width="12" height="12" fill="currentColor"><path d="M12 2l2.4 4.9 5.4.8-3.9 3.8.9 5.4-4.8-2.5-4.8 2.5.9-5.4L4.2 7.7l5.4-.8z"/></svg> Verified Records</span>
+                  <span class="badge donor"><svg viewBox="0 0 24 24" width="12" height="12" fill="currentColor"><path d="M12 21s-7-4.5-7-10a4 4 0 017-2.6A4 4 0 0119 11c0 5.5-7 10-7 10z"/></svg> Certified Donor</span>
+                </div>
+              </div>
+            </div>
+            <div class="pp-grid">
+              <div><span>ชนิด</span><strong>สุนัข</strong></div>
+              <div><span>อายุ</span><strong>3 ปี</strong></div>
+              <div><span>กรุ๊ปเลือด</span><strong class="blood">DEA 1.1−</strong></div>
+              <div><span>น้ำหนัก</span><strong>28 กก.</strong></div>
+            </div>
+            <div class="pp-footer">
+              <div class="pp-qr">
+                <svg viewBox="0 0 40 40" width="46" height="46"><rect width="40" height="40" fill="#fff" rx="4"/><g fill="#1f3a2a"><rect x="4" y="4" width="10" height="10"/><rect x="6" y="6" width="6" height="6" fill="#fff"/><rect x="26" y="4" width="10" height="10"/><rect x="28" y="6" width="6" height="6" fill="#fff"/><rect x="4" y="26" width="10" height="10"/><rect x="6" y="28" width="6" height="6" fill="#fff"/><rect x="18" y="4" width="3" height="3"/><rect x="18" y="10" width="3" height="3"/><rect x="18" y="18" width="3" height="3"/><rect x="24" y="18" width="3" height="3"/><rect x="30" y="18" width="3" height="3"/><rect x="18" y="24" width="3" height="3"/><rect x="24" y="24" width="3" height="3"/><rect x="30" y="30" width="3" height="3"/><rect x="24" y="30" width="3" height="3"/></g></svg>
+              </div>
+              <div class="pp-owner">
+                <span>เจ้าของ · ที่อยู่</span>
+                <strong>กนกวรรณ ล.</strong>
+                <small>เขตจตุจักร กรุงเทพฯ</small>
+              </div>
+            </div>
+          </div>
+
+          <div class="pp-actions">
+            <button class="btn-outline" onclick="go('healthbook')"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6.5 2H20v20H6.5A2.5 2.5 0 014 19.5v-15A2.5 2.5 0 016.5 2z"/></svg> สมุดสุขภาพ</button>
+            <button class="btn-outline"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12v8a2 2 0 002 2h12a2 2 0 002-2v-8"/><path d="M16 6l-4-4-4 4M12 2v13"/></svg> แชร์ ID</button>
+          </div>
+
+          <h3 class="section-title">ข้อมูลทางการแพทย์</h3>
+          <div class="info-list">
+            <div class="info-row"><span>ประวัติแพ้ยา</span><strong>ไม่มี</strong></div>
+            <div class="info-row"><span>ทำหมันแล้ว</span><strong>ใช่</strong></div>
+            <div class="info-row"><span>ฝังไมโครชิป</span><strong>764012...8823</strong></div>
+            <div class="info-row"><span>สัตวแพทย์ประจำ</span><strong>รพ.สัตว์ เพ็ทแคร์</strong></div>
+          </div>
+          <div class="scroll-pad"></div>
+        </div>
+      </section>
+
+      <!-- ============ SMART HEALTH BOOK / OCR ============ -->
+      <section class="screen" id="screen-healthbook" data-tab="healthbook">
+        <div class="screen-scroll">
+          <div class="page-head">
+            <h1 class="page-title">สมุดสุขภาพ</h1>
+          </div>
+
+          <!-- OCR capture card -->
+          <div class="ocr-card" id="ocrCapture">
+            <div class="ocr-frame">
+              <span class="ocr-corner tl"></span><span class="ocr-corner tr"></span>
+              <span class="ocr-corner bl"></span><span class="ocr-corner br"></span>
+              <div class="ocr-doc">📖</div>
+              <div class="ocr-scanline" id="ocrScanline"></div>
+            </div>
+            <p class="ocr-hint" id="ocrHint">ถ่ายรูปสมุดวัคซีนเพื่อให้ AI สกัดข้อมูลอัตโนมัติ</p>
+            <button class="btn-primary" id="ocrBtn" onclick="runOCR()">
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 01-2 2H3a2 2 0 01-2-2V8a2 2 0 012-2h4l2-3h6l2 3h4a2 2 0 012 2z"/><circle cx="12" cy="13" r="4"/></svg>
+              สแกนสมุดวัคซีน
+            </button>
+          </div>
+
+          <!-- OCR review result (ซ่อนไว้ก่อน) -->
+          <div class="ocr-review" id="ocrReview" hidden>
+            <div class="ai-tag"><span class="ai-dot"></span> AI สกัดข้อมูลแล้ว · โปรดตรวจสอบก่อนยืนยัน</div>
+            <div class="review-field">
+              <label>ชื่อวัคซีน</label>
+              <input class="field editable" value="วัคซีนพิษสุนัขบ้า (Rabies)" />
+              <span class="conf high">มั่นใจ 98%</span>
+            </div>
+            <div class="review-field">
+              <label>วันที่ฉีด</label>
+              <input class="field editable" value="30 ก.ค. 2568" />
+              <span class="conf high">มั่นใจ 95%</span>
+            </div>
+            <div class="review-field">
+              <label>ครบกำหนดถัดไป</label>
+              <input class="field editable warn-border" value="30 ก.ค. 2569" />
+              <span class="conf mid">มั่นใจ 82% · ตรวจสอบ</span>
+            </div>
+            <div class="review-field">
+              <label>สถานพยาบาล</label>
+              <input class="field editable" value="รพ.สัตว์ เพ็ทแคร์" />
+              <span class="conf high">มั่นใจ 91%</span>
+            </div>
+            <div class="review-actions">
+              <button class="btn-ghost" onclick="cancelOCR()">ถ่ายใหม่</button>
+              <button class="btn-primary" onclick="confirmOCR()">ยืนยันและบันทึก</button>
+            </div>
+          </div>
+
+          <!-- Vaccine timeline -->
+          <h3 class="section-title">ประวัติวัคซีน</h3>
+          <div class="timeline" id="vaxTimeline">
+            <div class="tl-item">
+              <div class="tl-marker ok"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg></div>
+              <div class="tl-body">
+                <div class="tl-top"><strong>วัคซีนรวม 5 โรค (DHPPi+L)</strong><span class="status-pill ok">ครบถ้วน</span></div>
+                <small>ฉีด 12 ก.พ. 2569 · ครบกำหนด 12 ก.พ. 2570</small>
+              </div>
+            </div>
+            <div class="tl-item">
+              <div class="tl-marker warn"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 8v4M12 16h.01"/></svg></div>
+              <div class="tl-body">
+                <div class="tl-top"><strong>พิษสุนัขบ้า (Rabies)</strong><span class="status-pill warn">ใกล้ครบ 8 วัน</span></div>
+                <small>ฉีด 30 ก.ค. 2568 · ครบกำหนด 30 ก.ค. 2569</small>
+              </div>
+            </div>
+            <div class="tl-item">
+              <div class="tl-marker ok"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg></div>
+              <div class="tl-body">
+                <div class="tl-top"><strong>Bordetella (หลอดลมอักเสบ)</strong><span class="status-pill ok">ครบถ้วน</span></div>
+                <small>ฉีด 05 ม.ค. 2569 · ครบกำหนด 05 ม.ค. 2570</small>
+              </div>
+            </div>
+            <div class="tl-item">
+              <div class="tl-marker over"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6L6 18M6 6l12 12"/></svg></div>
+              <div class="tl-body">
+                <div class="tl-top"><strong>พยาธิหนอนหัวใจ</strong><span class="status-pill over">เลยกำหนด</span></div>
+                <small>ครั้งล่าสุด 20 พ.ย. 2568 · ควรฉีดกระตุ้น</small>
+              </div>
+            </div>
+          </div>
+          <div class="scroll-pad"></div>
+        </div>
+      </section>
+
+      <!-- ============ SOS BLOOD REQUEST FLOW ============ -->
+      <section class="screen" id="screen-sos" data-tab="">
+        <div class="screen-scroll">
+          <!-- Step A: config -->
+          <div class="sos-step active" data-sos="config">
+            <div class="page-head danger">
+              <button class="icon-btn" onclick="go('home')"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></button>
+              <h1 class="page-title">ขอเลือดฉุกเฉิน</h1>
+            </div>
+            <div class="danger-banner">
+              <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path d="M12 21s-7-4.5-7-10a4 4 0 017-2.6A4 4 0 0119 11c0 5.5-7 10-7 10z"/></svg>
+              ระบบจะแจ้งเตือนผู้บริจาคที่ตรงกรุ๊ปเลือดในรัศมีของคุณทันที
+            </div>
+
+            <label class="field-label">ชนิดสัตว์ที่ต้องการเลือด</label>
+            <div class="chip-row">
+              <button class="type-chip active" onclick="sosType(this,'dog')">🐕 สุนัข</button>
+              <button class="type-chip" onclick="sosType(this,'cat')">🐈 แมว</button>
+            </div>
+
+            <label class="field-label">กรุ๊ปเลือดที่ต้องการ</label>
+            <div class="select-wrap">
+              <select class="field" id="sosBlood"></select>
+            </div>
+
+            <label class="field-label">ความเร่งด่วน</label>
+            <div class="chip-row">
+              <button class="type-chip urgent active" onclick="pickOne(this)">🔴 วิกฤต</button>
+              <button class="type-chip" onclick="pickOne(this)">🟠 เร่งด่วน</button>
+              <button class="type-chip" onclick="pickOne(this)">🟡 ปกติ</button>
+            </div>
+
+            <label class="field-label">โรงพยาบาล / พิกัด</label>
+            <div class="loc-card">
+              <span class="loc-ic"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 12-9 12s-9-5-9-12a9 9 0 1118 0z"/><circle cx="12" cy="10" r="3"/></svg></span>
+              <div>
+                <strong>รพ.สัตว์ เพ็ทแคร์ สาขาลาดพร้าว</strong>
+                <small>ถ.ลาดพร้าว เขตจตุจักร · กำลังใช้ตำแหน่งนี้</small>
+              </div>
+              <button class="mini-link">เปลี่ยน</button>
+            </div>
+
+            <label class="field-label">ปริมาณที่ต้องการ (มล.)</label>
+            <input class="field" type="number" value="450" />
+          </div>
+          <!-- footer ของ config (อยู่นอก scroll) จัดใน sos-flow-footer -->
+
+          <!-- Step B: searching -->
+          <div class="sos-step" data-sos="searching">
+            <div class="searching-wrap">
+              <div class="radar">
+                <div class="radar-ring r1"></div>
+                <div class="radar-ring r2"></div>
+                <div class="radar-ring r3"></div>
+                <div class="radar-sweep"></div>
+                <div class="radar-center">🩸</div>
+                <span class="radar-blip b1"></span>
+                <span class="radar-blip b2"></span>
+                <span class="radar-blip b3"></span>
+              </div>
+              <h2 class="searching-title">กำลังค้นหาผู้บริจาค...</h2>
+              <p class="searching-sub">แจ้งเตือนผู้บริจาค <strong id="notifyCount">0</strong> รายในรัศมี 15 กม.</p>
+              <div class="searching-blood" id="searchBloodLabel">สุนัข · DEA 1.1−</div>
+            </div>
+          </div>
+
+          <!-- Step C: results -->
+          <div class="sos-step" data-sos="results">
+            <div class="page-head">
+              <button class="icon-btn" onclick="sosGoto('config')"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></button>
+              <h1 class="page-title">พบผู้บริจาค</h1>
+            </div>
+            <div class="result-summary">
+              <span class="result-count">พบ 4 ราย</span> ตรงกรุ๊ปเลือด <strong id="resultBlood">DEA 1.1−</strong> ในรัศมี 15 กม.
+            </div>
+
+            <div class="donor-result online">
+              <div class="dr-avatar">🐕<span class="dr-status"></span></div>
+              <div class="dr-info">
+                <div class="dr-top"><strong>บ๊อบบี้</strong><span class="dr-badge">✓ ยืนยันแล้ว</span></div>
+                <small>DEA 1.1− · 32 กก. · บริจาคล่าสุด 4 เดือนก่อน</small>
+                <div class="dr-dist"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 12-9 12s-9-5-9-12a9 9 0 1118 0z"/><circle cx="12" cy="10" r="3"/></svg> 1.2 กม. · ~5 นาที</div>
+              </div>
+              <button class="btn-call" onclick="toast('กำลังส่งคำขอถึงบ๊อบบี้...')"><svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path d="M20 15.5a1 1 0 00-1-1c-1.2 0-2.4-.2-3.5-.6a1 1 0 00-1 .2l-1.5 1.5a15 15 0 01-6.6-6.6l1.5-1.5a1 1 0 00.2-1C7.7 5.9 7.5 4.7 7.5 3.5a1 1 0 00-1-1H4a1 1 0 00-1 1A17 17 0 0020 21a1 1 0 001-1z"/></svg></button>
+            </div>
+
+            <div class="donor-result online">
+              <div class="dr-avatar">🐕<span class="dr-status"></span></div>
+              <div class="dr-info">
+                <div class="dr-top"><strong>แม็กซ์</strong><span class="dr-badge">✓ ยืนยันแล้ว</span></div>
+                <small>DEA 1.1− · 29 กก. · บริจาคล่าสุด 8 เดือนก่อน</small>
+                <div class="dr-dist"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 12-9 12s-9-5-9-12a9 9 0 1118 0z"/><circle cx="12" cy="10" r="3"/></svg> 3.8 กม. · ~11 นาที</div>
+              </div>
+              <button class="btn-call" onclick="toast('กำลังส่งคำขอถึงแม็กซ์...')"><svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path d="M20 15.5a1 1 0 00-1-1c-1.2 0-2.4-.2-3.5-.6a1 1 0 00-1 .2l-1.5 1.5a15 15 0 01-6.6-6.6l1.5-1.5a1 1 0 00.2-1C7.7 5.9 7.5 4.7 7.5 3.5a1 1 0 00-1-1H4a1 1 0 00-1 1A17 17 0 0020 21a1 1 0 001-1z"/></svg></button>
+            </div>
+
+            <div class="donor-result">
+              <div class="dr-avatar off">🐕<span class="dr-status off"></span></div>
+              <div class="dr-info">
+                <div class="dr-top"><strong>ดุ๊กดิ๊ก</strong></div>
+                <small>DEA 1.1− · 35 กก. · ออฟไลน์ 2 ชม.ก่อน</small>
+                <div class="dr-dist"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 12-9 12s-9-5-9-12a9 9 0 1118 0z"/><circle cx="12" cy="10" r="3"/></svg> 9.4 กม. · ~22 นาที</div>
+              </div>
+              <button class="btn-call ghost" onclick="toast('ส่งการแจ้งเตือนแล้ว')"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 006 8c0 7-3 9-3 9h18s-3-2-3-9M13.7 21a2 2 0 01-3.4 0"/></svg></button>
+            </div>
+
+            <div class="donor-result">
+              <div class="dr-avatar off">🐕<span class="dr-status off"></span></div>
+              <div class="dr-info">
+                <div class="dr-top"><strong>ช็อกโก</strong></div>
+                <small>DEA 1.1− · 30 กก. · ออฟไลน์</small>
+                <div class="dr-dist"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 12-9 12s-9-5-9-12a9 9 0 1118 0z"/><circle cx="12" cy="10" r="3"/></svg> 13.1 กม. · ~30 นาที</div>
+              </div>
+              <button class="btn-call ghost" onclick="toast('ส่งการแจ้งเตือนแล้ว')"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 006 8c0 7-3 9-3 9h18s-3-2-3-9M13.7 21a2 2 0 01-3.4 0"/></svg></button>
+            </div>
+            <div class="scroll-pad"></div>
+          </div>
+        </div>
+        <!-- footer เฉพาะ step config -->
+        <div class="sos-flow-footer" id="sosConfigFooter">
+          <button class="btn-danger" onclick="sosSearch()">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path d="M12 21s-7-4.5-7-10a4 4 0 017-2.6A4 4 0 0119 11c0 5.5-7 10-7 10z"/></svg>
+            ส่งคำขอฉุกเฉิน
+          </button>
+        </div>
+      </section>
+
+      <!-- ============ SOS ALERT (donor received) ============ -->
+      <section class="screen" id="screen-alert" data-tab="">
+        <div class="alert-fullscreen">
+          <div class="alert-pulse-bg"></div>
+          <button class="icon-btn light alert-close" onclick="go('home')"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6L6 18M6 6l12 12"/></svg></button>
+          <div class="alert-content">
+            <div class="alert-big-ic">
+              <svg viewBox="0 0 24 24" width="46" height="46" fill="currentColor"><path d="M12 21s-7-4.5-7-10a4 4 0 017-2.6A4 4 0 0119 11c0 5.5-7 10-7 10z"/></svg>
+            </div>
+            <span class="alert-eyebrow">แจ้งเตือนฉุกเฉิน</span>
+            <h1 class="alert-h1">มีสัตว์ต้องการเลือดด่วน!</h1>
+            <p class="alert-p">สุนัขตัวหนึ่งใกล้คุณต้องการเลือดกรุ๊ป<br><strong class="alert-blood">DEA 1.1−</strong> เพื่อการผ่าตัดฉุกเฉิน</p>
+            <div class="alert-meta">
+              <div><span>ระยะทาง</span><strong>2.3 กม.</strong></div>
+              <div class="divider"></div>
+              <div><span>สถานที่</span><strong>รพ.เพ็ทแคร์</strong></div>
+              <div class="divider"></div>
+              <div><span>ความเร่งด่วน</span><strong class="crit">วิกฤต</strong></div>
+            </div>
+          </div>
+          <div class="alert-actions">
+            <button class="btn-decline" onclick="go('home')">ไม่สะดวก</button>
+            <button class="btn-accept" onclick="acceptDonation()">
+              <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg>
+              รับเลย ช่วยได้!
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============ EMERGENCY CLINIC MAP ============ -->
+      <section class="screen" id="screen-map" data-tab="map">
+        <div class="map-wrap">
+          <!-- mock map วาดด้วย CSS/SVG -->
+          <div class="map-canvas">
+            <svg class="map-roads" viewBox="0 0 390 500" preserveAspectRatio="xMidYMid slice">
+              <rect width="390" height="500" fill="var(--map-bg)"/>
+              <g stroke="var(--map-block)" stroke-width="26" opacity="0.5">
+                <path d="M-10 120 H400"/><path d="M-10 260 H400"/><path d="M-10 400 H400"/>
+                <path d="M90 -10 V510"/><path d="M230 -10 V510"/><path d="M330 -10 V510"/>
+              </g>
+              <g stroke="var(--map-road)" stroke-width="8" stroke-linecap="round" opacity="0.9">
+                <path d="M-10 120 H400"/><path d="M-10 260 H400"/><path d="M-10 400 H400"/>
+                <path d="M90 -10 V510"/><path d="M230 -10 V510"/><path d="M330 -10 V510"/>
+              </g>
+              <g fill="var(--map-green)" opacity="0.55">
+                <rect x="110" y="140" width="100" height="100" rx="10"/>
+                <rect x="250" y="280" width="60" height="100" rx="10"/>
+              </g>
+            </svg>
+
+            <!-- ตำแหน่งเรา -->
+            <div class="map-me" style="left:50%;top:52%"><span class="me-pulse"></span><span class="me-dot"></span></div>
+
+            <!-- หมุดคลินิก -->
+            <button class="map-pin open" style="left:30%;top:30%" onclick="selectClinic(0)"><span class="pin-body">🏥</span><span class="pin-tip"></span></button>
+            <button class="map-pin open" style="left:72%;top:44%" onclick="selectClinic(1)"><span class="pin-body">🏥</span><span class="pin-tip"></span></button>
+            <button class="map-pin" style="left:60%;top:72%" onclick="selectClinic(2)"><span class="pin-body">🏥</span><span class="pin-tip"></span></button>
+            <button class="map-pin open" style="left:22%;top:66%" onclick="selectClinic(3)"><span class="pin-body">🏥</span><span class="pin-tip"></span></button>
+          </div>
+
+          <!-- top overlay: search + filter -->
+          <div class="map-top">
+            <div class="page-head map-head">
+              <button class="icon-btn solid" onclick="go('home')"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></button>
+              <div class="map-search"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4-4"/></svg> ค้นหาคลินิก / รพ.สัตว์</div>
+            </div>
+            <div class="map-filters">
+              <button class="filter-chip active" id="filter24" onclick="toggle24(this)"><span class="dot24"></span> เปิด 24 ชม.</button>
+              <button class="filter-chip" onclick="pickOne(this)">ฉุกเฉิน</button>
+              <button class="filter-chip" onclick="pickOne(this)">มีธนาคารเลือด</button>
+            </div>
+          </div>
+
+          <!-- bottom sheet: clinic detail -->
+          <div class="map-sheet" id="mapSheet">
+            <div class="sheet-handle"></div>
+            <div class="clinic-detail" id="clinicDetail">
+              <div class="clinic-head">
+                <div class="clinic-ic">🏥</div>
+                <div class="clinic-name">
+                  <div class="clinic-top"><strong id="cName">รพ.สัตว์ เพ็ทแคร์ 24 ชม.</strong><span class="open-badge" id="cOpen">เปิด 24 ชม.</span></div>
+                  <small id="cAddr">ถ.ลาดพร้าว เขตจตุจักร · <span class="star">★ 4.8</span></small>
+                </div>
+              </div>
+              <div class="clinic-tags" id="cTags">
+                <span class="c-tag">🩸 ธนาคารเลือด</span>
+                <span class="c-tag">🚑 รถฉุกเฉิน</span>
+                <span class="c-tag">📍 <span id="cDist">1.2 กม.</span></span>
+              </div>
+              <div class="clinic-actions">
+                <button class="btn-outline" onclick="toast('เริ่มนำทาง...')"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l19-9-9 19-2-8-8-2z"/></svg> นำทาง</button>
+                <button class="btn-primary" onclick="toast('กำลังโทร...')"><svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path d="M20 15.5a1 1 0 00-1-1c-1.2 0-2.4-.2-3.5-.6a1 1 0 00-1 .2l-1.5 1.5a15 15 0 01-6.6-6.6l1.5-1.5a1 1 0 00.2-1C7.7 5.9 7.5 4.7 7.5 3.5a1 1 0 00-1-1H4a1 1 0 00-1 1A17 17 0 0020 21a1 1 0 001-1z"/></svg> โทรเลย</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============ SOS DONOR SETUP ============ -->
+      <section class="screen" id="screen-donor" data-tab="donor">
+        <div class="screen-scroll">
+          <div class="page-head">
+            <h1 class="page-title">เป็นผู้บริจาคเลือด</h1>
+          </div>
+          <div class="donor-hero">
+            <div class="donor-hero-ic"><svg viewBox="0 0 24 24" width="30" height="30" fill="currentColor"><path d="M12 21s-7-4.5-7-10a4 4 0 017-2.6A4 4 0 0119 11c0 5.5-7 10-7 10z"/></svg></div>
+            <h2>ให้มะขามเป็นฮีโร่ 🦸</h2>
+            <p>เลือดหนึ่งถุงช่วยชีวิตสัตว์ได้ถึง 3 ชีวิต</p>
+          </div>
+
+          <h3 class="section-title">คุณสมบัติผู้บริจาค</h3>
+          <div class="checklist">
+            <div class="check-item pass"><span class="check-mark"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg></span><div><strong>อายุ 1–8 ปี</strong><small>มะขาม อายุ 3 ปี</small></div></div>
+            <div class="check-item pass"><span class="check-mark"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg></span><div><strong>น้ำหนักเกิน 25 กก. (สุนัข)</strong><small>มะขาม 28 กก.</small></div></div>
+            <div class="check-item pass"><span class="check-mark"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg></span><div><strong>วัคซีนครบถ้วน</strong><small>ตรวจสอบจากสมุดสุขภาพแล้ว</small></div></div>
+            <div class="check-item warn"><span class="check-mark warn">!</span><div><strong>ไม่ได้รับยาบางชนิด</strong><small>โปรดยืนยันว่าไม่ได้ใช้ยาป้องกันพยาธิเกินขนาด</small></div></div>
+          </div>
+
+          <h3 class="section-title">ยืนยันกรุ๊ปเลือด</h3>
+          <div class="blood-verify">
+            <div class="bv-left">
+              <span class="bv-blood">DEA 1.1−</span>
+              <span class="bv-status"><svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor"><path d="M12 2l2.4 4.9 5.4.8-3.9 3.8.9 5.4-4.8-2.5-4.8 2.5.9-5.4L4.2 7.7l5.4-.8z"/></svg> ตรวจยืนยันโดยสัตวแพทย์</span>
+            </div>
+            <button class="mini-link">อัปเดต</button>
+          </div>
+
+          <h3 class="section-title">รัศมีที่พร้อมให้บริการ</h3>
+          <div class="radius-row">
+            <button class="radius-chip" onclick="pickRadius(this,5)">5 กม.</button>
+            <button class="radius-chip active" onclick="pickRadius(this,10)">10 กม.</button>
+            <button class="radius-chip" onclick="pickRadius(this,20)">20 กม.</button>
+          </div>
+          <div class="radius-visual">
+            <div class="rv-map">
+              <span class="rv-ring" id="rvRing"></span>
+              <span class="rv-center">🏠</span>
+            </div>
+            <p>รับแจ้งเตือนคำขอในรัศมี <strong id="rvLabel">10 กม.</strong> จากตำแหน่งของคุณ</p>
+          </div>
+
+          <label class="switch-row">
+            <div><strong>เปิดรับการแจ้งเตือน SOS</strong><small>คุณจะได้รับแจ้งเมื่อมีสัตว์ต้องการเลือดที่ตรงกัน</small></div>
+            <span class="switch on" id="donorSwitch" onclick="toggleSwitch(this)"><i></i></span>
+          </label>
+
+          <button class="btn-primary full" onclick="toast('ลงทะเบียนเป็นผู้บริจาคสำเร็จ! 🎉')">ยืนยันเป็นผู้บริจาค</button>
+          <div class="scroll-pad"></div>
+        </div>
+      </section>
+
+    </div><!-- /viewport -->
+
+    <!-- Bottom navigation -->
+    <nav class="bottom-nav" id="bottomNav">
+      <button class="nav-item active" data-nav="home" onclick="go('home')">
+        <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10l9-7 9 7v10a2 2 0 01-2 2H5a2 2 0 01-2-2z"/><path d="M9 22V12h6v10"/></svg>
+        <span>หน้าหลัก</span>
+      </button>
+      <button class="nav-item" data-nav="passport" onclick="go('passport')">
+        <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="2"/><path d="M13 9h5M13 13h5M6 16h12"/></svg>
+        <span>Passport</span>
+      </button>
+      <button class="nav-item nav-sos" data-nav="sos" onclick="go('sos')">
+        <span class="nav-sos-btn"><svg viewBox="0 0 24 24" width="26" height="26" fill="currentColor"><path d="M12 21s-7-4.5-7-10a4 4 0 017-2.6A4 4 0 0119 11c0 5.5-7 10-7 10z"/></svg></span>
+        <span>SOS</span>
+      </button>
+      <button class="nav-item" data-nav="map" onclick="go('map')">
+        <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 12-9 12s-9-5-9-12a9 9 0 1118 0z"/><circle cx="12" cy="10" r="3"/></svg>
+        <span>แผนที่</span>
+      </button>
+      <button class="nav-item" data-nav="donor" onclick="go('donor')">
+        <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-7-4.5-7-10a4 4 0 017-2.6A4 4 0 0119 11c0 5.5-7 10-7 10z"/></svg>
+        <span>บริจาค</span>
+      </button>
+    </nav>
+
+    <!-- toast -->
+    <div class="toast" id="toast"></div>
+  </div><!-- /phone -->
+
+  <p class="proto-note">Prototype · Pet Health Passport & Emergency Hub · แตะเนวิเกชันด้านล่างเพื่อสลับหน้าจอ</p>
+
+  
+
+<script>
+/* ============================================================
+   Pet Health Passport & Emergency Hub — Prototype logic
+   JS ล้วน ไม่พึ่ง external ใด ๆ
+   ============================================================ */
+
+/* กรุ๊ปเลือดอ้างอิง (ใช้เติม dropdown ให้สมจริง) */
+const BLOOD = {
+  dog: ['DEA 1.1+','DEA 1.1−','DEA 1.2','DEA 3','DEA 4','DEA 5','DEA 7'],
+  cat: ['A','B','AB']
+};
+
+/* ---------- สลับหน้าจอหลัก ---------- */
+function go(tab){
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  const target = document.getElementById('screen-'+tab);
+  if(target){
+    target.classList.add('active');
+    // เลื่อน scroll กลับบนสุดเมื่อเข้าหน้าใหม่
+    const sc = target.querySelector('.screen-scroll');
+    if(sc) sc.scrollTop = 0;
+  }
+  // อัปเดต bottom nav (เฉพาะแท็บที่มีใน nav)
+  document.querySelectorAll('.nav-item').forEach(n=>{
+    n.classList.toggle('active', n.dataset.nav===tab);
+  });
+  // เตรียมสถานะเฉพาะหน้า
+  if(tab==='sos') sosGoto('config');
+  if(tab==='healthbook') resetOCR();
+}
+
+/* ---------- Toast ---------- */
+let toastTimer;
+function toast(msg){
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(()=>t.classList.remove('show'), 2200);
+}
+
+/* ---------- ตัวช่วยเลือกปุ่มในกลุ่มเดียว ---------- */
+function pickOne(btn){
+  const siblings = btn.parentElement.querySelectorAll('.type-chip, .filter-chip');
+  siblings.forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+}
+
+/* ============================================================
+   ONBOARDING (4 steps)
+   ============================================================ */
+let obStep = 1;
+const OB_MAX = 4;
+
+function startOnboarding(){
+  obStep = 1;
+  updateOB();
+  go('onboarding');
+}
+function updateOB(){
+  document.querySelectorAll('.ob-step-view').forEach(v=>{
+    v.classList.toggle('active', +v.dataset.step===obStep);
+  });
+  document.getElementById('obFill').style.width = (obStep/OB_MAX*100)+'%';
+  document.getElementById('obStepNum').textContent = obStep+'/'+OB_MAX;
+  const nextBtn = document.getElementById('obNext');
+  if(obStep===OB_MAX-1) nextBtn.textContent = 'เพิ่มสัตว์เลี้ยง';
+  else if(obStep===OB_MAX) nextBtn.textContent = 'ไปที่ Passport';
+  else nextBtn.textContent = 'ถัดไป';
+}
+function obNext(){
+  if(obStep < OB_MAX){ obStep++; updateOB(); }
+  else { go('passport'); } // เสร็จแล้วไปดู passport
+}
+function obBack(){
+  if(obStep>1){ obStep--; updateOB(); }
+  else { go('home'); }
+}
+/* เลือกชนิดสัตว์ตอน onboarding -> อัปเดตกรุ๊ปเลือด */
+function selectType(btn, type){
+  pickOne(btn);
+  const sel = document.getElementById('obBlood');
+  fillBlood(sel, type);
+}
+function fillBlood(selectEl, type){
+  if(!selectEl) return;
+  selectEl.innerHTML='';
+  const label = type==='dog' ? 'สุนัข' : 'แมว';
+  const grp = document.createElement('optgroup');
+  grp.label = label;
+  BLOOD[type].forEach(b=>{
+    const o=document.createElement('option'); o.textContent=b; grp.appendChild(o);
+  });
+  selectEl.appendChild(grp);
+}
+
+/* ============================================================
+   HEALTH BOOK / OCR (Human-in-the-loop)
+   ============================================================ */
+function runOCR(){
+  const scan = document.getElementById('ocrScanline');
+  const btn = document.getElementById('ocrBtn');
+  const hint = document.getElementById('ocrHint');
+  scan.classList.add('run');
+  btn.disabled = true;
+  btn.textContent = 'กำลังสแกน...';
+  hint.textContent = 'AI กำลังอ่านข้อมูลจากสมุดวัคซีน...';
+  // จำลองเวลาประมวลผล
+  setTimeout(()=>{
+    scan.classList.remove('run');
+    document.getElementById('ocrCapture').hidden = true;
+    document.getElementById('ocrReview').hidden = false;
+  }, 2000);
+}
+function cancelOCR(){ resetOCR(); }
+function confirmOCR(){
+  resetOCR();
+  toast('บันทึกวัคซีนเรียบร้อย ✓');
+  // ปรับสถานะ timeline ของ Rabies เป็นครบถ้วน (จำลอง)
+}
+function resetOCR(){
+  const cap = document.getElementById('ocrCapture');
+  const rev = document.getElementById('ocrReview');
+  const btn = document.getElementById('ocrBtn');
+  const hint = document.getElementById('ocrHint');
+  if(!cap) return;
+  cap.hidden = false;
+  rev.hidden = true;
+  btn.disabled = false;
+  btn.innerHTML = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 01-2 2H3a2 2 0 01-2-2V8a2 2 0 012-2h4l2-3h6l2 3h4a2 2 0 012 2z"/><circle cx="12" cy="13" r="4"/></svg> สแกนสมุดวัคซีน';
+  hint.textContent = 'ถ่ายรูปสมุดวัคซีนเพื่อให้ AI สกัดข้อมูลอัตโนมัติ';
+}
+
+/* ============================================================
+   SOS BLOOD REQUEST FLOW
+   ============================================================ */
+let sosPetType = 'dog';
+
+function sosGoto(step){
+  document.querySelectorAll('.sos-step').forEach(s=>{
+    s.classList.toggle('active', s.dataset.sos===step);
+  });
+  // แสดง footer เฉพาะขั้น config
+  document.getElementById('sosConfigFooter').style.display = (step==='config') ? 'block' : 'none';
+  if(step==='config') fillBlood(document.getElementById('sosBlood'), sosPetType);
+}
+function sosType(btn, type){
+  pickOne(btn);
+  sosPetType = type;
+  fillBlood(document.getElementById('sosBlood'), type);
+}
+function sosSearch(){
+  const blood = document.getElementById('sosBlood').value;
+  const typeLabel = sosPetType==='dog' ? 'สุนัข' : 'แมว';
+  document.getElementById('searchBloodLabel').textContent = typeLabel+' · '+blood;
+  document.getElementById('resultBlood').textContent = blood;
+  sosGoto('searching');
+  // นับจำนวนผู้บริจาคที่แจ้งเตือน (จำลอง)
+  const cntEl = document.getElementById('notifyCount');
+  let c = 0;
+  const target = 12;
+  const counter = setInterval(()=>{
+    c += Math.ceil(Math.random()*3);
+    if(c>=target){ c=target; clearInterval(counter); }
+    cntEl.textContent = c;
+  }, 180);
+  // หลังค้นหาเสร็จ ไปหน้าผลลัพธ์
+  setTimeout(()=>sosGoto('results'), 3200);
+}
+
+/* ============================================================
+   SOS ALERT (donor received)
+   ============================================================ */
+function acceptDonation(){
+  toast('ขอบคุณ! กำลังนำทางไป รพ.เพ็ทแคร์ 🚗');
+  setTimeout(()=>go('map'), 1400);
+}
+
+/* ============================================================
+   EMERGENCY CLINIC MAP
+   ============================================================ */
+const CLINICS = [
+  {name:'รพ.สัตว์ เพ็ทแคร์ 24 ชม.', addr:'ถ.ลาดพร้าว เขตจตุจักร', rating:'4.8', dist:'1.2 กม.', open:true,
+    tags:['🩸 ธนาคารเลือด','🚑 รถฉุกเฉิน']},
+  {name:'คลินิกรักษาสัตว์ กรีนวิลล์', addr:'ถ.รัชดาภิเษก เขตดินแดง', rating:'4.6', dist:'3.4 กม.', open:true,
+    tags:['🚑 รถฉุกเฉิน','🐾 เฉพาะทาง']},
+  {name:'คลินิกหมอน้อย', addr:'ถ.พหลโยธิน เขตบางเขน', rating:'4.5', dist:'5.1 กม.', open:false,
+    tags:['🐾 ทั่วไป']},
+  {name:'ศูนย์สัตวแพทย์ ซอยอารีย์', addr:'ซอยอารีย์ เขตพญาไท', rating:'4.9', dist:'2.7 กม.', open:true,
+    tags:['🩸 ธนาคารเลือด','🚑 รถฉุกเฉิน','🐾 เฉพาะทาง']},
+];
+function selectClinic(i){
+  // ไฮไลต์หมุด
+  document.querySelectorAll('.map-pin').forEach((p,idx)=>p.classList.toggle('selected', idx===i));
+  const c = CLINICS[i];
+  document.getElementById('cName').textContent = c.name;
+  document.getElementById('cAddr').innerHTML = c.addr + ' · <span class="star">★ '+c.rating+'</span>';
+  document.getElementById('cDist').textContent = c.dist;
+  const openBadge = document.getElementById('cOpen');
+  if(c.open){ openBadge.textContent='เปิด 24 ชม.'; openBadge.classList.remove('closed'); }
+  else { openBadge.textContent='ปิดอยู่'; openBadge.classList.add('closed'); }
+  // แท็ก + ระยะทาง
+  const tagsEl = document.getElementById('cTags');
+  tagsEl.innerHTML = c.tags.map(t=>'<span class="c-tag">'+t+'</span>').join('')
+    + '<span class="c-tag">📍 '+c.dist+'</span>';
+}
+function toggle24(btn){
+  btn.classList.toggle('active');
+  const on = btn.classList.contains('active');
+  // ซ่อน/แสดงหมุดที่ไม่เปิด 24 ชม. (จำลอง)
+  document.querySelectorAll('.map-pin').forEach(p=>{
+    if(!p.classList.contains('open')) p.style.display = on ? 'none' : 'block';
+  });
+  toast(on ? 'แสดงเฉพาะที่เปิด 24 ชม.' : 'แสดงทั้งหมด');
+}
+
+/* ============================================================
+   DONOR SETUP
+   ============================================================ */
+function pickRadius(btn, km){
+  pickOne(btn);
+  document.getElementById('rvLabel').textContent = km+' กม.';
+  // ปรับขนาดวงรัศมี (5->90px, 10->130px, 20->165px)
+  const sizes = {5:90, 10:130, 20:165};
+  const ring = document.getElementById('rvRing');
+  ring.style.width = sizes[km]+'px';
+  ring.style.height = sizes[km]+'px';
+}
+function toggleSwitch(el){
+  el.classList.toggle('on');
+  toast(el.classList.contains('on') ? 'เปิดรับการแจ้งเตือน SOS' : 'ปิดรับการแจ้งเตือน');
+}
+
+/* ============================================================
+   DARK MODE
+   ============================================================ */
+document.getElementById('themeToggle').addEventListener('click', ()=>{
+  document.body.classList.toggle('dark');
+});
+
+/* ============================================================
+   INIT
+   ============================================================ */
+(function init(){
+  // เติม dropdown เริ่มต้น
+  fillBlood(document.getElementById('sosBlood'), 'dog');
+  fillBlood(document.getElementById('obBlood'), 'dog');
+  // ตั้งค่าเริ่มต้น donor radius ring
+  const ring = document.getElementById('rvRing');
+  if(ring){ ring.style.width='130px'; ring.style.height='130px'; }
+  // เลือกคลินิกแรกไว้ล่วงหน้า
+  selectClinic(0);
+})();
+
+</script>

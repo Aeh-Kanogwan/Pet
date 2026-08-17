@@ -1,0 +1,72 @@
+name: Deploy (Cloudflare Workers)
+
+# =============================================================================
+# Deploy แบบ MANUAL เท่านั้น (workflow_dispatch) — ไม่มี auto-deploy on push
+# กด deploy ได้ที่แท็บ: GitHub repo > Actions > "Deploy (Cloudflare Workers)" > Run workflow
+# -----------------------------------------------------------------------------
+# ต้องตั้ง GitHub repo secrets ก่อน (Settings > Secrets and variables > Actions):
+#   CLOUDFLARE_API_TOKEN   = API token ที่มีสิทธิ์ Edit Cloudflare Workers
+#                            (Workers Scripts:Edit, D1:Edit, Queues:Edit, R2:Edit,
+#                             Workers Routes:Edit ตาม resource ที่ใช้)
+#                            สร้างที่ Cloudflare Dashboard > My Profile > API Tokens
+#   CLOUDFLARE_ACCOUNT_ID  = Account ID (ดูที่ Cloudflare Dashboard > Workers & Pages)
+#
+# หมายเหตุ: workflow นี้ "ไม่" ตั้ง secret ของแอป (JWT_SECRET ฯลฯ) และ "ไม่" รัน migration
+#           ให้ทำครั้งแรกด้วยมือตาม backend/DEPLOY.md (ต้องรอเจ้านายกำหนดค่า)
+# =============================================================================
+
+on:
+  workflow_dispatch:
+    inputs:
+      confirm:
+        description: 'พิมพ์ "deploy" เพื่อยืนยันว่าตั้งใจ deploy ขึ้น production'
+        required: true
+        default: ""
+
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    name: Typecheck & Deploy
+    runs-on: ubuntu-latest
+    # environment "production" — เพิ่ม required reviewer ได้ที่ repo Settings เพื่อ gate อีกชั้น
+    environment: production
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - name: Guard - ต้องพิมพ์ "deploy" ยืนยัน
+        if: ${{ github.event.inputs.confirm != 'deploy' }}
+        run: |
+          echo "::error::ต้องพิมพ์คำว่า deploy ในช่อง confirm เพื่อยืนยัน"
+          exit 1
+
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: backend/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      # typecheck ก่อน deploy — กันของพังขึ้น prod
+      - name: Typecheck
+        run: npm run typecheck
+
+      - name: Deploy to Cloudflare
+        uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          workingDirectory: backend
+          command: deploy

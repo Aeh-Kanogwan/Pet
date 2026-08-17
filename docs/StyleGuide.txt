@@ -1,0 +1,144 @@
+Project Brief: Pet Health Passport & Emergency Hub
+
+Project Overview
+
+The Pet Health Passport & Emergency Hub is a mobile-first digital platform designed to provide pet owners with a central, trustworthy repository for their pet's medical records and a high-stakes "SOS" network for emergency blood donations.
+
+Target Audience
+
+
+
+
+
+Proactive Pet Parents: Users who want all health records (vaccinations, labs) in one place.
+
+
+
+Community-Minded Owners: Those willing to enroll their pets as blood donors to save others.
+
+
+
+Emergency Responders & Vets: Stakeholders who need instant access to a pet's medical identity (Passport) during a crisis.
+
+Brand Identity (Organic CI)
+
+The visual language focuses on Trust, Nature, and Warmth to reduce anxiety during medical situations.
+
+
+
+
+
+Primary Color: Leaf Green (#4A7856) - Symbolizing growth and health.
+
+
+
+Secondary Color: Light Brown (#A67C52) - Evoking warmth and reliability.
+
+
+
+Background: Soft Cream (#F9FAF5) - Providing a premium, accessible feel compared to harsh white.
+
+
+
+Typography: Nunito Sans (Friendly, rounded, highly legible).
+
+
+
+Shapes: Full roundness (Pill buttons, large radius cards) for an approachable aesthetic.
+
+Core Features & User Journeys
+
+1. Smart Health Book
+
+
+
+
+
+AI Vaccination Scanner: Users can upload physical vaccine records for automatic extraction of dates and types.
+
+
+
+Verified Records: A structured history of vaccinations (Rabies, Bordetella, etc.) with status indicators.
+
+2. Add Pet Onboarding
+
+
+
+
+
+A seamless 4-step flow (Basics, Details, Medical, Success) to build a pet's digital identity.
+
+
+
+Official Pet Passport: A generated digital ID card containing species, age, location, and verified records.
+
+3. SOS Donor Program
+
+
+
+
+
+Learn More Center: Educational content regarding eligibility (age, weight, meds) and privacy.
+
+
+
+Donor Setup Flow: 
+
+
+
+
+
+Medical Eligibility checklist.
+
+
+
+Lab Results (Blood Type) verification.
+
+
+
+Availability & Proximity preferences (5/10/20 mile radius).
+
+
+
+Donor ID Card: A specialized "Certified Donor" credential within the passport.
+
+4. Emergency Hub
+
+
+
+
+
+SOS Matchmaking: High-visibility alerts for nearby pet owners when a local clinic requests a specific blood type.
+
+
+
+24/7 Clinic Map: Quick access to nearby emergency veterinary facilities.
+
+Design Systems
+
+
+
+
+
+{{DATA:DESIGN_SYSTEM:DESIGN_SYSTEM_1}}: The definitive "Organic Identity" system.
+
+
+
+{{DATA:DESIGN_SYSTEM:DESIGN_SYSTEM_2}}: The foundational system used during initial prototyping.
+
+Success Metrics
+
+
+
+
+
+Enrollment Rate: Percentage of users who complete the SOS Donor setup.
+
+
+
+Data Accuracy: Success rate of the AI Vaccination Scanner.
+
+
+
+Emergency Response Time: Speed at which a donor match is acknowledged in the hub.
+

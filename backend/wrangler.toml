@@ -1,0 +1,46 @@
+name = "pet-health-api"
+main = "src/index.ts"
+compatibility_date = "2025-07-01"
+compatibility_flags = ["nodejs_compat"]
+
+# ---- Environment variables (non-secret). Secrets ให้ตั้งด้วย: wrangler secret put <NAME> ----
+[vars]
+ENVIRONMENT = "development"
+SOS_RADIUS_KM = "15"
+# CORS allowlist (comma-separated) — บังคับใช้เฉพาะเมื่อ ENVIRONMENT="production"
+# ตอน dev ปล่อยว่างได้ (เปิดกว้างทุก origin). ตอน deploy prod ต้องตั้งเป็นโดเมนจริง เช่น:
+#   ALLOWED_ORIGINS = "https://app.pethealth.example,https://pethealth.example"
+ALLOWED_ORIGINS = ""
+# JWT_SECRET, AI_VISION_API_KEY, FCM_SERVER_KEY, GOOGLE_MAPS_API_KEY, ADMIN_TOKEN -> ใช้ `wrangler secret put`
+
+# ---- D1: Serverless SQLite database ----
+[[d1_databases]]
+binding = "DB"
+database_name = "pet_health_db"
+database_id = "REPLACE_WITH_D1_ID"   # สร้างด้วย: wrangler d1 create pet_health_db แล้วนำ id มาใส่
+migrations_dir = "migrations"
+
+# ---- R2: Object storage (รูปสมุดวัคซีน / รูปโปรไฟล์) ----
+[[r2_buckets]]
+binding = "MEDIA"
+bucket_name = "pet-health-media"
+
+# ---- Queues: SOS matchmaking แบบ async (กัน API timeout ตอน high concurrency) ----
+[[queues.producers]]
+binding = "SOS_QUEUE"
+queue = "sos-matchmaking"
+
+[[queues.consumers]]
+queue = "sos-matchmaking"
+max_batch_size = 10
+max_batch_timeout = 5
+max_retries = 3
+dead_letter_queue = "sos-matchmaking-dlq"
+
+# ---- Cron triggers ----
+# "0 19 * * *" = 19:00 UTC (02:00 ไทย) -> รีเฟรชคลินิกจาก Google Places (กวาดทุกโซน ช่วง traffic ต่ำ)
+# "0 1 * * *"  = 01:00 UTC (08:00 ไทย) -> แจ้งเตือนวัคซีน
+# "0 2 * * *"  = 02:00 UTC (09:00 ไทย) -> ปิดประกาศขายหมดอายุ (Ads)
+# "0 * * * *"  = ทุกต้นชั่วโมง          -> ลบสตอรี่หมดอายุ + R2 object (Social)
+[triggers]
+crons = ["0 19 * * *", "0 1 * * *", "0 2 * * *", "0 * * * *"]
