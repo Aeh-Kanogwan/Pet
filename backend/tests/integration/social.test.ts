@@ -43,7 +43,7 @@ describe('Social — Posts / Like / Comment / Share', () => {
   });
 
   it('like idempotent + liked_by_me + unlike', async () => {
-    const { post } = await (await req(A.token, '/posts', { method: 'POST', body: JSON.stringify({ body: 'กดไลก์สิ' }) })).json<{ post: { id: string } }>();
+    const { post } = await (await req(A.token, '/posts', { method: 'POST', body: JSON.stringify({ body: 'กดไลก์สิ', visibility: 'public' }) })).json<{ post: { id: string } }>();
 
     const l1 = await (await req(B.token, `/posts/${post.id}/like`, { method: 'POST' })).json<{ like_count: number }>();
     expect(l1.like_count).toBe(1);
@@ -58,7 +58,7 @@ describe('Social — Posts / Like / Comment / Share', () => {
   });
 
   it('comment เพิ่ม comment_count + reply ผูก parent + list', async () => {
-    const { post } = await (await req(A.token, '/posts', { method: 'POST', body: JSON.stringify({ body: 'คุยกัน' }) })).json<{ post: { id: string } }>();
+    const { post } = await (await req(A.token, '/posts', { method: 'POST', body: JSON.stringify({ body: 'คุยกัน', visibility: 'public' }) })).json<{ post: { id: string } }>();
     const c1 = await (await req(B.token, `/posts/${post.id}/comments`, { method: 'POST', body: JSON.stringify({ body: 'คอมเมนต์แรก' }) })).json<{ comment: { id: string }; comment_count: number }>();
     expect(c1.comment_count).toBe(1);
 

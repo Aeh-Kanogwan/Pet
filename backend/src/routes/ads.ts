@@ -7,6 +7,9 @@ import { uid } from '../lib/crypto';
 import { requireAuth, getUserIdOptional } from '../lib/auth';
 import { readJson, AD_STATUS, REPORT_REASONS, validateImageFile } from '../lib/validate';
 import { parseLimit, encodeCursor, decodeCursor, paginate } from '../lib/pagination';
+import { stripImageMetadata } from '../lib/exif';
+import { applyAutoHide } from '../lib/moderation';
+import { audit } from '../lib/audit';
 
 type Ctx = Context<{ Bindings: Env; Variables: AppVariables }>;
 
@@ -163,6 +166,7 @@ ads.post('/', requireAuth, async (c) => {
   ).run();
 
   const ad = await c.env.DB.prepare(`SELECT * FROM ad_listings WHERE id = ?`).bind(id).first();
+  await audit(c, 'ad.create', { targetType: 'ad_listing', targetId: id });
   return c.json({ ad }, 201);
 });
 
@@ -182,7 +186,8 @@ ads.post('/:id/images', requireAuth, async (c) => {
   if (bad) return c.json({ error: bad }, 400);
 
   const key = `ads/${id}/${uid('img_')}`;
-  await c.env.MEDIA.put(key, await file.arrayBuffer(), { httpMetadata: { contentType: file.type } });
+  const clean = stripImageMetadata(await file.arrayBuffer(), file.type); // GATE G-EXIF
+  await c.env.MEDIA.put(key, clean, { httpMetadata: { contentType: file.type } });
 
   const imgId = uid('adimg_');
   const sortOrder = count?.n ?? 0;
@@ -287,7 +292,10 @@ ads.post('/:id/report', requireAuth, async (c) => {
     ).bind(uid('rpt_'), id, c.get('userId'), reason, b.detail ?? null),
     c.env.DB.prepare(`UPDATE ad_listings SET report_count = report_count + 1 WHERE id = ?`).bind(id),
   ]);
-  return c.json({ ok: true }, 201);
+  // auto-hide เมื่อ report ถึงเกณฑ์ (GATE G-MOD) — visible -> hidden รอ moderator
+  const autoHidden = await applyAutoHide(c.env.DB, 'ad_listings', id);
+  await audit(c, 'content.report', { targetType: 'ad_listing', targetId: id, meta: { reason, auto_hidden: autoHidden } });
+  return c.json({ ok: true, auto_hidden: autoHidden }, 201);
 });
 
 export default ads;

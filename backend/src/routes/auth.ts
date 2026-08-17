@@ -4,6 +4,7 @@ import type { Env, AppVariables } from '../types';
 import { uid, sha256Hex, signJwt } from '../lib/crypto';
 import { requireAuth } from '../lib/auth';
 import { readJson } from '../lib/validate';
+import { audit } from '../lib/audit';
 
 const auth = new Hono<{ Bindings: Env; Variables: AppVariables }>();
 
@@ -76,15 +77,19 @@ auth.post('/otp/verify', async (c) => {
   // upsert user
   let user = await c.env.DB.prepare(`SELECT id FROM users WHERE phone = ?`)
     .bind(phone).first<{ id: string }>();
+  let isNew = false;
   if (!user) {
     const id = uid('u_');
     await c.env.DB.prepare(
       `INSERT INTO users (id, phone, auth_provider) VALUES (?, ?, 'phone')`,
     ).bind(id, phone).run();
     user = { id };
+    isNew = true;
   }
 
   const token = await signJwt(user.id, c.env.JWT_SECRET);
+  // audit login (พ.ร.บ.คอมพ์ ม.26) — ไม่เก็บ code/plaintext, เก็บ method + สถานะ user ใหม่
+  await audit(c, 'auth.login', { userId: user.id, targetType: 'user', targetId: user.id, meta: { method: 'phone', new_user: isNew } });
   return c.json({ ok: true, token, user_id: user.id });
 });
 

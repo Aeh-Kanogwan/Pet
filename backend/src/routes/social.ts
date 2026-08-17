@@ -10,6 +10,13 @@ import { requireAuth } from '../lib/auth';
 import { readJson, VISIBILITY, REPORT_REASONS, validateImageFile } from '../lib/validate';
 import { parseLimit, encodeCursor, decodeCursor, paginate } from '../lib/pagination';
 import { canView } from '../lib/social';
+import { stripImageMetadata } from '../lib/exif';
+import { applyAutoHide } from '../lib/moderation';
+import { audit } from '../lib/audit';
+
+// default visibility ของโพสต์ที่สร้างใหม่ = 'friends' (GATE G-VIS: ไม่ public โดยไม่ตั้งใจ)
+// diary บังคับ private อยู่แล้ว (ไม่มีคอลัมน์ visibility); stories default 'friends' ในตัว insert
+const DEFAULT_POST_VISIBILITY = 'friends';
 
 type Ctx = Context<{ Bindings: Env; Variables: AppVariables }>;
 
@@ -122,7 +129,7 @@ social.get('/posts/:id', A, async (c) => {
 social.post('/posts', A, async (c) => {
   const [b, err] = await readJson<Record<string, unknown>>(c);
   if (err) return err;
-  const visibility = b.visibility == null ? 'public' : String(b.visibility);
+  const visibility = b.visibility == null ? DEFAULT_POST_VISIBILITY : String(b.visibility);
   if (!VISIBILITY.includes(visibility as (typeof VISIBILITY)[number])) return c.json({ error: 'invalid_visibility' }, 400);
   if (b.pet_id != null && b.pet_id !== '' && !(await ownPet(c, String(b.pet_id)))) return c.json({ error: 'invalid_pet' }, 400);
 
@@ -131,6 +138,7 @@ social.post('/posts', A, async (c) => {
     `INSERT INTO posts (id, author_user_id, pet_id, body, visibility) VALUES (?, ?, ?, ?, ?)`,
   ).bind(id, c.get('userId'), b.pet_id ?? null, b.body ?? null, visibility).run();
   const post = await c.env.DB.prepare(`SELECT * FROM posts WHERE id = ?`).bind(id).first();
+  await audit(c, 'post.create', { targetType: 'post', targetId: id, meta: { visibility } });
   return c.json({ post }, 201);
 });
 
@@ -184,7 +192,8 @@ social.post('/posts/:id/media', A, async (c) => {
   if (bad) return c.json({ error: bad }, 400);
 
   const key = `posts/${id}/${uid('img_')}`;
-  await c.env.MEDIA.put(key, await file.arrayBuffer(), { httpMetadata: { contentType: file.type } });
+  const clean = stripImageMetadata(await file.arrayBuffer(), file.type); // GATE G-EXIF
+  await c.env.MEDIA.put(key, clean, { httpMetadata: { contentType: file.type } });
   const mediaId = uid('pmed_');
   const sortOrder = count?.n ?? 0;
   await c.env.DB.prepare(
@@ -229,7 +238,7 @@ social.post('/posts/:id/share', A, async (c) => {
   if (!(await viewablePost(c, id))) return c.json({ error: 'not_found' }, 404);
   const [b, err] = await readJson<Record<string, unknown>>(c);
   if (err) return err;
-  const visibility = b.visibility == null ? 'public' : String(b.visibility);
+  const visibility = b.visibility == null ? DEFAULT_POST_VISIBILITY : String(b.visibility);
   if (!VISIBILITY.includes(visibility as (typeof VISIBILITY)[number])) return c.json({ error: 'invalid_visibility' }, 400);
 
   const repostId = uid('post_');
@@ -250,8 +259,12 @@ social.get('/posts/:id/comments', A, async (c) => {
   const id = c.req.param('id')!;
   if (!(await viewablePost(c, id))) return c.json({ error: 'not_found' }, 404);
   const limit = parseLimit(c.req.query('limit'));
-  const where: string[] = [`c2.post_id = ?`, `c2.moderation_status != 'removed'`];
-  const binds: unknown[] = [id];
+  // ตัด hidden/removed ออกจาก public list (GATE G-MOD) — เจ้าของคอมเมนต์ยังเห็นของตัวเอง (ยกเว้น removed)
+  const where: string[] = [
+    `c2.post_id = ?`,
+    `(c2.moderation_status = 'visible' OR (c2.author_user_id = ? AND c2.moderation_status != 'removed'))`,
+  ];
+  const binds: unknown[] = [id, c.get('userId')];
   const cur = decodeCursor(c.req.query('cursor'));
   if (cur) { where.push(`(c2.created_at < ? OR (c2.created_at = ? AND c2.id < ?))`); binds.push(cur.sort, cur.sort, cur.id); }
 
@@ -296,6 +309,7 @@ social.post('/posts/:id/comments', A, async (c) => {
   ]);
   const comment = await c.env.DB.prepare(`SELECT * FROM post_comments WHERE id = ?`).bind(cmtId).first();
   const p = await c.env.DB.prepare(`SELECT comment_count FROM posts WHERE id = ?`).bind(id).first<{ comment_count: number }>();
+  await audit(c, 'comment.create', { targetType: 'post_comment', targetId: cmtId, meta: { post_id: id } });
   return c.json({ comment, comment_count: p?.comment_count ?? 0 }, 201);
 });
 
@@ -335,7 +349,10 @@ social.post('/posts/:id/report', A, async (c) => {
       .bind(uid('rpt_'), id, c.get('userId'), reason, b.detail ?? null),
     c.env.DB.prepare(`UPDATE posts SET report_count = report_count + 1 WHERE id = ?`).bind(id),
   ]);
-  return c.json({ ok: true }, 201);
+  // auto-hide เมื่อ report ถึงเกณฑ์ (GATE G-MOD) — visible -> hidden รอ moderator
+  const autoHidden = await applyAutoHide(c.env.DB, 'posts', id);
+  await audit(c, 'content.report', { targetType: 'post', targetId: id, meta: { reason, auto_hidden: autoHidden } });
+  return c.json({ ok: true, auto_hidden: autoHidden }, 201);
 });
 
 // ============================ STORIES ============================
@@ -390,12 +407,14 @@ social.post('/stories', A, async (c) => {
 
   const id = uid('story_');
   const key = `stories/${id}/${uid('img_')}`;
-  await c.env.MEDIA.put(key, await file.arrayBuffer(), { httpMetadata: { contentType: file.type } });
+  const clean = stripImageMetadata(await file.arrayBuffer(), file.type); // GATE G-EXIF
+  await c.env.MEDIA.put(key, clean, { httpMetadata: { contentType: file.type } });
   await c.env.DB.prepare(
     `INSERT INTO stories (id, author_user_id, pet_id, r2_key, media_type, caption, visibility, expires_at)
      VALUES (?, ?, ?, ?, 'image', ?, ?, datetime('now','+24 hour'))`,
   ).bind(id, c.get('userId'), petId, key, caption, visibility).run();
   const story = await c.env.DB.prepare(`SELECT * FROM stories WHERE id = ?`).bind(id).first();
+  await audit(c, 'story.create', { targetType: 'story', targetId: id, meta: { visibility } });
   return c.json({ story }, 201);
 });
 

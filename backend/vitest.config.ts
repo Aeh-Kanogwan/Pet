@@ -21,6 +21,7 @@ export default defineConfig(async () => {
             JWT_SECRET: 'test-secret-for-vitest',
             ENVIRONMENT: 'development',
             SOS_RADIUS_KM: '15',
+            ADMIN_TOKEN: 'test-admin-token',
           },
         },
       }),

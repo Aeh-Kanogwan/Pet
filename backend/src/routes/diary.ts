@@ -7,6 +7,8 @@ import { uid } from '../lib/crypto';
 import { requireAuth } from '../lib/auth';
 import { readJson, DIARY_MOODS, validateImageFile } from '../lib/validate';
 import { parseLimit, encodeCursor, decodeCursor, paginate } from '../lib/pagination';
+import { stripImageMetadata } from '../lib/exif';
+import { audit } from '../lib/audit';
 
 type Ctx = Context<{ Bindings: Env; Variables: AppVariables }>;
 
@@ -114,6 +116,7 @@ diary.post('/', async (c) => {
   ).run();
 
   const entry = await c.env.DB.prepare(`SELECT * FROM diary_entries WHERE id = ?`).bind(id).first<Record<string, unknown>>();
+  await audit(c, 'diary.create', { targetType: 'diary', targetId: id });
   return c.json({ entry: { ...entry, tags: entry!.tags ? JSON.parse(String(entry!.tags)) : [] } }, 201);
 });
 
@@ -157,7 +160,8 @@ diary.post('/:id/media', async (c) => {
   if (badFile) return c.json({ error: badFile }, 400);
 
   const key = `diary/${id}/${uid('img_')}`;
-  await c.env.MEDIA.put(key, await file.arrayBuffer(), { httpMetadata: { contentType: file.type } });
+  const clean = stripImageMetadata(await file.arrayBuffer(), file.type); // GATE G-EXIF
+  await c.env.MEDIA.put(key, clean, { httpMetadata: { contentType: file.type } });
 
   const mediaId = uid('dmed_');
   const sortOrder = count?.n ?? 0;

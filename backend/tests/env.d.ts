@@ -9,6 +9,7 @@ declare module 'cloudflare:test' {
     JWT_SECRET: string;
     ENVIRONMENT: string;
     SOS_RADIUS_KM: string;
+    ADMIN_TOKEN: string;
     TEST_MIGRATIONS: D1Migration[];
   }
 }

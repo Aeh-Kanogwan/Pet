@@ -19,6 +19,7 @@ import adsRoutes from './routes/ads';
 import diaryRoutes from './routes/diary';
 import socialRoutes from './routes/social';
 import mediaRoutes from './routes/media';
+import adminRoutes from './routes/admin';
 
 const app = new Hono<{ Bindings: Env; Variables: AppVariables }>();
 
@@ -73,6 +74,7 @@ app.route('/ads', adsRoutes);
 app.route('/diary', diaryRoutes);
 app.route('/media', mediaRoutes); // GET /media/:key (access-controlled R2 proxy)
 app.route('/', socialRoutes);     // /feed, /posts/*, /stories/*, /friends/*, /comments/*
+app.route('/admin', adminRoutes); // /admin/reports, /admin/content/* (X-Admin-Token)
 
 // ---- Admin: กดรีเฟรชคลินิกเอง (ป้องกันด้วย header X-Admin-Token = secret ADMIN_TOKEN) ----
 app.post('/admin/clinics/refresh', async (c) => {
@@ -115,6 +117,7 @@ export default {
   async scheduled(event: ScheduledController, env: Env, ctx: ExecutionContext): Promise<void> {
     if (event.cron === '0 1 * * *') {
       ctx.waitUntil(sendVaccineReminders(env));
+      ctx.waitUntil(cleanupAuditLog(env)); // purge audit_log ที่เกิน 2 ปี (เพดาน ม.26)
       return;
     }
     if (event.cron === '0 2 * * *') {
@@ -136,6 +139,15 @@ async function expireAds(env: Env): Promise<void> {
      WHERE status = 'active' AND datetime(expires_at) <= datetime('now')`,
   ).run();
   console.log(`[cron] ads expired: ${res.meta.changes}`);
+}
+
+// ลบ audit_log ที่เก่ากว่า 2 ปี (พ.ร.บ.คอมพ์ ม.26: เพดานสูงสุด 2 ปี) — ห้ามลบก่อน 90 วัน
+// ใช้ '-2 years' จึงไม่มีทางแตะ record ที่อายุ < 90 วัน
+async function cleanupAuditLog(env: Env): Promise<void> {
+  const res = await env.DB.prepare(
+    `DELETE FROM audit_log WHERE ts < datetime('now','-2 years')`,
+  ).run();
+  console.log(`[cron] audit_log purged (>2y): ${res.meta.changes}`);
 }
 
 // ลบสตอรี่หมดอายุ + R2 object ที่ผูกอยู่ (SPEC-social §7) — story_views ลบตาม CASCADE

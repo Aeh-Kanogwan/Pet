@@ -6,6 +6,7 @@ import { uid } from '../lib/crypto';
 import { requireAuth } from '../lib/auth';
 import { runVaccineOcr } from '../lib/ocr';
 import { readJson } from '../lib/validate';
+import { stripImageMetadata } from '../lib/exif';
 
 type Ctx = Context<{ Bindings: Env; Variables: AppVariables }>;
 
@@ -29,8 +30,10 @@ vaccines.post('/pets/:petId/vaccines/scan', requireAuth, async (c) => {
   if (!(file instanceof File)) return c.json({ error: 'image_required' }, 400);
 
   const bytes = await file.arrayBuffer();
+  // GATE G-EXIF: strip metadata ก่อนเก็บ R2 (pixels ไม่เปลี่ยน จึงใช้กับ OCR ได้เหมือนเดิม)
+  const clean = stripImageMetadata(bytes, file.type);
   const key = `vaccines/${petId}/${uid('img_')}`;
-  await c.env.MEDIA.put(key, bytes, { httpMetadata: { contentType: file.type } });
+  await c.env.MEDIA.put(key, clean, { httpMetadata: { contentType: file.type } });
 
   let ocr;
   try {
