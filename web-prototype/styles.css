@@ -746,3 +746,24 @@ body.dark .sk::after{background:linear-gradient(90deg,transparent,rgba(255,255,2
   .story-progress-fill.run{animation-duration:5s;animation-timing-function:step-end}
   .sk::after{animation:none}
 }
+
+/* ============================================================
+   Pet switcher — รองรับหลาย passport
+   ============================================================ */
+.pet-switcher{display:flex;gap:8px;overflow-x:auto;padding:2px 2px 8px;
+  -webkit-overflow-scrolling:touch;scrollbar-width:none}
+.pet-switcher::-webkit-scrollbar{display:none}
+.pet-chip{flex:0 0 auto;display:inline-flex;align-items:center;gap:7px;
+  padding:7px 13px 7px 8px;border-radius:999px;cursor:pointer;
+  background:var(--card,#fff);border:1.5px solid rgba(0,0,0,.08);
+  color:var(--ink,#243027);font-family:var(--font);font-size:14px;font-weight:600;
+  box-shadow:var(--shadow-soft,0 2px 8px rgba(0,0,0,.06));transition:all .15s}
+.pet-chip .pet-chip-emoji{font-size:18px;line-height:1;
+  width:26px;height:26px;display:grid;place-items:center;
+  background:rgba(74,120,86,.12);border-radius:50%}
+.pet-chip.active{border-color:var(--green,#4A7856);
+  background:rgba(74,120,86,.10);color:var(--green,#4A7856)}
+.pet-chip.add{padding:7px 14px;font-size:18px;color:var(--green,#4A7856);
+  border-style:dashed;font-weight:700}
+body.dark .pet-chip{background:#22302a;border-color:rgba(255,255,255,.1);color:#e7ede8}
+body.dark .pet-chip.active{background:rgba(143,191,159,.15);border-color:#8FBF9F;color:#8FBF9F}

@@ -196,6 +196,7 @@ async function loadPets(){
     if(!STATE.currentPet){
       toast('ยังไม่มีสัตว์เลี้ยง — เพิ่มได้เลย');
     }
+    renderPetSwitcher();
     renderHome(STATE.currentPet);
     renderPassport(STATE.currentPet);
   }catch(e){
@@ -225,6 +226,35 @@ function renderPassport(pet){
   setText('ppWeight', pet.weight_kg ? (pet.weight_kg + ' กก.') : '—');
   // donor screen blood label ก็อัปเดตตาม
   setText('donorBlood', pet.blood_type || '—');
+}
+
+/* ---------- Pet switcher (รองรับหลาย passport) ---------- */
+function renderPetSwitcher(){
+  const el = $('petSwitcher'); if(!el) return;
+  const pets = STATE.pets || [];
+  if(pets.length < 1){ el.hidden = true; el.innerHTML = ''; return; }
+  el.hidden = false;
+  const cur = STATE.currentPet && STATE.currentPet.id;
+  el.innerHTML = pets.map(p =>
+    '<button class="pet-chip' + (p.id===cur ? ' active' : '') + '" onclick="switchPet(\'' + p.id + '\')">'
+    + '<span class="pet-chip-emoji">' + speciesEmoji(p.species) + '</span>'
+    + '<span class="pet-chip-name">' + esc(p.name) + '</span></button>'
+  ).join('')
+  + '<button class="pet-chip add" onclick="startOnboarding()" title="เพิ่มสัตว์เลี้ยง">＋</button>';
+}
+
+function switchPet(id){
+  const p = (STATE.pets || []).find(x => x.id === id);
+  if(!p) return;
+  STATE.currentPet = p;
+  renderPetSwitcher();
+  renderHome(p);
+  renderPassport(p);
+  // ถ้ากำลังอยู่หน้าที่ผูกกับสัตว์ตัวนั้น โหลดข้อมูลใหม่
+  const active = document.querySelector('.screen.active');
+  if(active && active.id === 'screen-healthbook') loadVaccines();
+  if(active && active.id === 'screen-diary' && typeof loadDiary === 'function') loadDiary();
+  toast('สลับไปที่ ' + p.name);
 }
 
 /* ============================================================
@@ -317,6 +347,7 @@ async function createPetFromForm(){
     }
     STATE.currentPet = r.pet;
     STATE.pets.unshift(r.pet);
+    renderPetSwitcher();
     renderHome(r.pet); renderPassport(r.pet);
     toast('เพิ่มสัตว์เลี้ยงสำเร็จ ✓');
     return true;
